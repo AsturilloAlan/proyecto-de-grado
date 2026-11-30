@@ -37,7 +37,6 @@ PRIMERAS = 20
 MINUTOS_SIN_REPETIR_REGISTRO = 10
 
 
-
 def cargas_de_gestion(empresa, gestion):
     """Cargas de un encargo, separadas según si cuentan para los reportes."""
     todas = list(CargaArchivo.objects.filter(empresa=empresa, gestion=gestion)
@@ -65,7 +64,6 @@ def posibles_duplicadas(cargas):
         else:
             firmas[firma] = carga
     return pares
-
 
 
 def _filtro_nivel(clave):
@@ -141,7 +139,6 @@ def metricas_validacion(atipicas, primeras=PRIMERAS):
     return {
         "atipicas": total,
         "revisadas": total_revisadas,
-        # Señales útiles: observadas + en seguimiento.
         "relevantes": relevantes,
         "observadas": revisadas.filter(revision="relevante").count(),
         "seguimiento": revisadas.filter(revision="seguimiento").count(),
@@ -153,7 +150,6 @@ def metricas_validacion(atipicas, primeras=PRIMERAS):
         "primeras_relevantes": top_relevantes,
         "precision_primeras": top_relevantes * 100 / top_revisadas if top_revisadas else None,
     }
-
 
 
 def reporte_atipicas(cargas, nivel="", motivo="", validacion="", tributarias=""):
@@ -177,7 +173,6 @@ def reporte_atipicas(cargas, nivel="", motivo="", validacion="", tributarias="")
     total_atipicas = todas.count()
     total_registros = sum(analisis_por_carga[c.id].total_registros for c in analizadas)
 
-    # Movimiento total de los libros: base para medir la materialidad de lo señalado.
     movimiento = _sumas(RegistroContable.objects.filter(carga__in=analizadas), prefijo="")
     movimiento_total = movimiento["debe"] + movimiento["haber"]
     importe_atipicas = _sumas(todas)
@@ -231,7 +226,6 @@ def reporte_atipicas(cargas, nivel="", motivo="", validacion="", tributarias="")
         ).order_by("mes")
     ]
 
-    # Cruce con las reglas de validación: avisos de la misma fila en la misma carga.
     avisos = {}
     for carga_id, fila, descripcion, estado in ErrorValidacion.objects.filter(
             carga__in=analizadas, tipo="aviso").values_list("carga_id", "fila", "descripcion",
@@ -314,7 +308,6 @@ def reporte_atipicas(cargas, nivel="", motivo="", validacion="", tributarias="")
         "listado": listado,
         "es_borrador": validacion_datos["pendientes"] > 0,
     }
-
 
 
 def reporte_observaciones(cargas):
@@ -415,7 +408,6 @@ def reporte_observaciones(cargas):
     }
 
 
-
 def reporte_hallazgos(cargas):
     """Hallazgos confirmados por el auditor, sin importar de dónde salieron: atípicas del
     modelo marcadas como observadas y avisos de las reglas marcados como observados. Si una
@@ -473,7 +465,6 @@ def reporte_hallazgos(cargas):
     pendientes_reglas = ErrorValidacion.objects.filter(
         carga__in=cargas, tipo="aviso", revisado=False).count()
     tributarios = [h for h in lista if h["tributaria"]]
-    # En seguimiento: atípicas y avisos por cotejar, sin confirmar ni descartar como hallazgo.
     en_seguimiento = list(
         ResultadoTransaccion.objects
         .filter(analisis__carga__in=cargas, atipica=True, revision="seguimiento")
@@ -527,7 +518,6 @@ def _avisos_en_seguimiento(cargas, ya_incluidas):
     return salida
 
 
-
 def comparativo_empresa(empresa):
     """Una fila por gestión de la empresa, con las cargas válidas consolidadas."""
     from registros.models import Gestion
@@ -544,7 +534,6 @@ def comparativo_empresa(empresa):
         total_mov = movimiento["debe"] + movimiento["haber"]
         total_imp = importe["debe"] + importe["haber"]
         m = metricas_validacion(atipicas)
-        # Observaciones para firmar: avisos y atípicas observados, una vez por transacción.
         avisos_obs = set(ErrorValidacion.objects.filter(
             carga__in=incluidas, tipo="aviso", estado_revision="observado").values_list("carga_id", "fila"))
         atipicas_obs = set(atipicas.filter(revision="relevante")
@@ -583,7 +572,6 @@ def _variacion(actual, previo):
     return (float(actual) - float(previo)) * 100 / float(previo)
 
 
-
 def registrar_emision(tipo, usuario, carga=None, empresa=None, gestion=None, filtros_texto="",
                       cifras=None, formato="pantalla"):
     """Deja constancia de la emisión. No repite el registro si la misma persona emitió el
@@ -602,7 +590,6 @@ def registrar_emision(tipo, usuario, carga=None, empresa=None, gestion=None, fil
     return ReporteGenerado.objects.create(
         tipo=tipo, carga=carga, empresa=empresa, gestion=gestion, usuario=usuario,
         filtros=filtros_texto, formato=formato, **cifras)
-
 
 
 MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"]
@@ -643,7 +630,6 @@ def panorama(cargas, desde="", hasta="", cuenta="", nivel=""):
     filtros = {"desde": _fecha_o_none(desde), "hasta": _fecha_o_none(hasta),
                "cuenta": cuenta if str(cuenta).isdigit() else "",
                "nivel": nivel if any(nivel == n[0] for n in NIVELES) else ""}
-    # Cuentas que tienen atípicas, para el selector (antes de filtrar por cuenta).
     opciones_cuenta = [
         {"id": f["registro__cuenta_id"], "texto": f"{f['registro__cuenta__codigo']} {f['registro__cuenta__nombre']}"}
         for f in base.order_by().values("registro__cuenta_id", "registro__cuenta__codigo",

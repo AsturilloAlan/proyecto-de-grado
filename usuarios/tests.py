@@ -73,7 +73,6 @@ class LoginTests(TestCase):
             reverse("login"), {"username": "auditor1", "password": "Clave-Segura123"}
         )
         codigo_original = self._codigo_pendiente_de(self.usuario)
-        # Hay una espera mínima entre reenvíos: se simula que ya pasó.
         CodigoVerificacion.objects.filter(usuario=self.usuario).update(
             creado=timezone.now() - timedelta(minutes=2)
         )
@@ -244,13 +243,13 @@ class GestionUsuariosTests(TestCase):
             reverse("usuario_crear"),
             {
                 "username": "otro_mas",
-                "email": "auditor5@sts.com",  # ya es el correo de self.auditor
+                "email": "auditor5@sts.com",
                 "rol": "Auditor",
                 "password1": "OtraClave-456",
                 "password2": "OtraClave-456",
             },
         )
-        self.assertEqual(respuesta.status_code, 200)  # no redirige: el form no es válido
+        self.assertEqual(respuesta.status_code, 200)
         self.assertFalse(User.objects.filter(username="otro_mas").exists())
 
     def test_administrador_no_puede_cambiar_el_correo_de_otro_usuario(self):
@@ -391,7 +390,6 @@ class PerfilTests(TestCase):
         self.assertEqual(mail.outbox[0].to, ["auditor3@sts.com"])
         self.assertIn("contraseña", mail.outbox[0].subject.lower())
 
-        # Constancia en el historial de auditoría, sin guardar la clave real.
         entrada = HistorialCambio.objects.get(
             modelo="User", objeto_id=self.usuario.pk, campo="password"
         )
@@ -434,7 +432,7 @@ class PerfilTests(TestCase):
         respuesta = self.client.post(
             reverse("perfil"), {"accion": "datos", "email": "ocupado@sts.com"}
         )
-        self.assertEqual(respuesta.status_code, 200)  # no redirige: el form no es válido
+        self.assertEqual(respuesta.status_code, 200)
         self.usuario.refresh_from_db()
         self.assertNotEqual(self.usuario.email, "ocupado@sts.com")
 

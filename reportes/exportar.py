@@ -19,14 +19,10 @@ class Seccion:
     titulo: str
     columnas: list
     filas: list
-    # Proporción de ancho de cada columna (suma libre); None = repartir igual.
     anchos: list = None
-    # Índices de columnas numéricas (alineadas a la derecha, con formato de importe).
     numericas: tuple = ()
     nota: str = ""
-    # Nombre corto de la hoja de Excel (máximo 31 caracteres).
     hoja: str = ""
-    # El detalle estadístico se incluye solo en Excel; las versiones resumidas, solo en el PDF.
     solo_excel: bool = False
     solo_pdf: bool = False
 
@@ -36,18 +32,15 @@ class Documento:
     tipo: str
     titulo: str
     subtitulo: str
-    datos: list  # [(etiqueta, valor)]
+    datos: list
     secciones: list = field(default_factory=list)
-    avisos: list = field(default_factory=list)  # borrador, carga anulada, duplicadas
+    avisos: list = field(default_factory=list)
     emision: int = None
     nombre_archivo: str = "reporte"
     emitido_por: str = ""
     emisor_es_socio: bool = False
-    # Reporte de observaciones: lo recibe el representante legal de la empresa auditada.
     firma_cliente: str = ""
-    # Contador de la empresa (firma la justificación de las observaciones).
     contador: str = ""
-
 
 
 def importe(valor):
@@ -155,7 +148,6 @@ def _seccion_alcance(contexto, sin_analisis=()):
                          else f"No se incluyen {excluidas} cargas anuladas o en proceso."))
 
 
-
 def documento_atipicas(d):
     v = d["validacion"]
     datos = _datos_comunes(d) + [
@@ -211,7 +203,6 @@ def documento_atipicas(d):
     secciones.append(Seccion(f"3. Listado priorizado ({len(filas)} transacciones)", columnas, filas,
                              anchos=anchos, numericas=(columnas.index("Importe"),), hoja="Listado",
                              solo_excel=True))
-    # PDF: una línea por motivo principal y textos acotados, para que el listado sea legible.
     columnas_pdf = ["N.º", "Nivel", "Fecha", "Comprobante", "Cuenta", "Glosa", "Importe",
                     "Motivo principal", "Validación", "Comentario del auditor"]
     anchos_pdf = [0.45, 0.85, 1.15, 1.4, 1.9, 2.1, 1.55, 2.6, 1.3, 2.15]
@@ -270,7 +261,6 @@ def documento_atipicas(d):
 
 
 def documento_observaciones(d):
-    # Documento que se entrega y firma con la empresa: solo lo que ella necesita saber.
     avisos = _avisos_comunes(d)
     seguimiento = d.get("avisos_seguimiento", 0)
     if d["avisos_pendientes"] or seguimiento:
@@ -296,7 +286,6 @@ def documento_observaciones(d):
         ["Regla", "Avisos", "Observados", "En seguimiento", "Válidos", "Pendientes"],
         [[t["etiqueta"], t["total"], t["observados"], t.get("seguimiento", 0), t["validos"], t["pendientes"]]
          for t in d["por_tipo"]],
-        # Conteo interno de la revisión: el documento que firma la empresa trae solo las observaciones.
         anchos=[3.5, 1, 1, 1.2, 1, 1], numericas=(1, 2, 3, 4, 5), hoja="Por regla", solo_excel=True))
     columnas = ["N.º", "Fecha", "Comprobante", "Cuenta", "Importe", "Observación", "Glosa",
                 "Fundamento del auditor", "Justificación del contador"]
@@ -375,7 +364,6 @@ def documento_hallazgos(d):
              for s in d["en_seguimiento"]],
             anchos=[0.6, 1, 0.6, 2.2, 2.6, 1.3, 3.2, 1.5], numericas=(5,), hoja="En seguimiento",
             nota="No forman parte de los hallazgos hasta que el auditor las marque como observadas o válidas.",
-            # Puntos abiertos: el papel de trabajo impreso o en PDF lleva solo hallazgos.
             solo_excel=True))
     return Documento(
         tipo="hallazgos", titulo="Hallazgos de auditoría",
@@ -406,7 +394,6 @@ def documento_expediente(empresa, filas, usuario):
             tabla, anchos=[0.8, 2, 0.7, 1, 0.9, 0.9, 1.5, 0.9, 1, 0.9, 0.9, 1, 0.9],
             numericas=(2, 3, 4, 6, 9, 10, 11), hoja="Gestiones")],
         nombre_archivo=f"comparativo_{slugify(empresa.nombre)[:40]}_{timezone.localtime().strftime('%Y%m%d_%H%M')}")
-
 
 
 _INICIO_FORMULA = re.compile(r"^[=+\-@\t\r]")
@@ -532,7 +519,6 @@ def a_excel(doc):
     return salida.getvalue()
 
 
-
 def a_pdf(doc):
     from reportlab.lib import colors
     from reportlab.lib.enums import TA_RIGHT
@@ -600,7 +586,7 @@ def a_pdf(doc):
                 texto += f" · Emisión N.º {doc.emision}"
             self.drawString(12 * mm, 8 * mm, texto)
             self.drawRightString(pagina[0] - 12 * mm, 8 * mm, f"Página {self._pageNumber} de {total}")
-            if rubricas and self._pageNumber < total:  # la última hoja lleva las firmas completas
+            if rubricas and self._pageNumber < total:
                 ancho, alto, x = 24 * mm, 9 * mm, pagina[0] - 12 * mm
                 for nombre in reversed(rubricas):
                     x -= ancho
@@ -648,7 +634,7 @@ def a_pdf(doc):
 
     firmas = None
     if doc.tipo in ("hallazgos", "observaciones"):
-        firma = ParagraphStyle("firma", parent=normal, fontSize=8, leading=10, alignment=1)  # centrado
+        firma = ParagraphStyle("firma", parent=normal, fontSize=8, leading=10, alignment=1)
         if doc.tipo == "observaciones":
             cargo = "Socio de auditoría" if doc.emisor_es_socio else "Auditor"
             bloques = [f"Elaborado por: {escape(doc.emitido_por)}<br/>{cargo} · {escape(RAZON_SOCIAL)}",

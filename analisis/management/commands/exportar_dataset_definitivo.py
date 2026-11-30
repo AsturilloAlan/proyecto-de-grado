@@ -115,17 +115,14 @@ class Command(BaseCommand):
                 if carga.estado == "anulada":
                     self.stdout.write(self.style.WARNING(f"La carga #{carga.id} está anulada; se incluye igual."))
                 df = pd.DataFrame(filas, columns=COLUMNAS_DATASET)
-                # Mismo cálculo que usa el modelo (matriz_variables).
                 variables = (construir_variables(_numerico(df))
                              .reindex(columns=COLUMNAS_MODELO, fill_value=0).astype(float).fillna(0.0))
 
-                # Mismo orden que filas_dataset, para unir cada fila con su resultado.
                 ids = list(carga.registros.order_by("fila_origen", "id").values_list("id", flat=True))
                 resultados = {r.registro_id: r for r in ResultadoTransaccion.objects
                               .filter(registro__carga=carga).select_related("revisado_por")}
                 uso, nota = _uso(carga, len(filas), de_entrenamiento,
                                  int(metadatos.get("excluidos_observados") or 0))
-                # Misma división que usó entrenar_modelo (misma proporción y semilla).
                 particion = [""] * len(filas)
                 if uso == "entrenamiento":
                     _, prueba = _particion(len(filas), float(metadatos.get("proporcion_prueba") or 0),

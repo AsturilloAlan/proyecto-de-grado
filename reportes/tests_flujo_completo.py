@@ -35,7 +35,6 @@ class FlujoCompletoDeAuditoriaTests(TestCase):
             username="auditora", password="Clave-Segura123", email="auditora@sts.com")
         auditora.groups.add(grupo)
 
-        # 1. Inicio de sesión: contraseña, código por correo y JWT.
         respuesta = self.client.post(reverse("login"), {"username": "auditora", "password": "Clave-Segura123"})
         self.assertRedirects(respuesta, reverse("verificar_codigo"))
         self.assertEqual(len(mail.outbox), 1)
@@ -55,7 +54,6 @@ class FlujoCompletoDeAuditoriaTests(TestCase):
         gestion = Gestion.objects.get(anio=2023)
         self.assertTrue(HistorialCambio.objects.filter(modelo="EmpresaAuditada", usuario=socia).exists())
 
-        # 3. Sube el libro: se valida y el modelo lo analiza.
         servicio_analisis._modelo_en_memoria.update(marca=None, paquete=None)
         with patch.object(servicio_analisis, "_paquete", return_value=paquete_de_prueba()):
             self.client.post(reverse("registros:cargar"), {
@@ -71,7 +69,6 @@ class FlujoCompletoDeAuditoriaTests(TestCase):
         self.assertEqual(atipica.registro.glosa, "Depósito extraordinario")
         self.assertTrue(atipica.lista_motivos)
 
-        # 4. Revisa: la atípica es relevante y el aviso sin comprobante es un hallazgo.
         respuesta = self.client.post(
             reverse("registros:atipica_revisar", args=[carga.id, atipica.id]),
             {"decision": "relevante", "comentario": "Depósito sin respaldo bancario"},
@@ -83,7 +80,6 @@ class FlujoCompletoDeAuditoriaTests(TestCase):
             content_type="application/json")
         self.assertEqual(respuesta.status_code, 200)
 
-        # 5. Reportes de la gestión: atípicas, gráficos y hallazgos.
         atipicas = self.client.get(reverse("reportes:atipicas_gestion", args=[empresa.id, gestion.id]))
         self.assertContains(atipicas, "Depósito sin respaldo bancario")
         graficos = self.client.get(reverse("reportes:panorama_datos", args=[empresa.id, gestion.id])).json()
@@ -92,7 +88,6 @@ class FlujoCompletoDeAuditoriaTests(TestCase):
         self.assertEqual(len(hallazgos.context["hallazgos"]), 2)
         self.assertEqual(hallazgos.context["hallazgos"][0]["importe"], 95000)
 
-        # 6. Descarga el papel de trabajo y queda constancia de todo.
         pdf = self.client.get(reverse("reportes:hallazgos_gestion", args=[empresa.id, gestion.id]),
                               {"formato": "pdf"})
         self.assertTrue(pdf.content.startswith(b"%PDF"))
@@ -102,6 +97,5 @@ class FlujoCompletoDeAuditoriaTests(TestCase):
         self.assertTrue(HistorialCambio.objects.filter(
             modelo="ResultadoTransaccion", objeto_id=atipica.id, valor_nuevo="relevante").exists())
 
-        # 7. El inicio refleja el avance.
         inicio = self.client.get(reverse("home"))
         self.assertEqual(inicio.context["atipicas_por_validar"], 0)

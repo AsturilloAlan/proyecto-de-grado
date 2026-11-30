@@ -158,7 +158,6 @@
         return getComputedStyle(document.body).getPropertyValue("--bs-body-color") || "#333";
     }
 
-    // Filtros guardados en la dirección de la página: al recargar o compartir se conservan.
     var parametros = new URLSearchParams(window.location.search);
     ["desde", "hasta", "nivel"].forEach(function (n) { if (parametros.get(n)) form.elements[n].value = parametros.get(n); });
 
@@ -191,7 +190,6 @@
         }).join("; "));
         if (!total || !window.Chart) return;
         var circular = tipo === "doughnut";
-        // Con un nivel elegido, el gráfico de niveles atenúa los demás para resaltarlo.
         if (serie.elegido && serie.claves && Array.isArray(colores)) {
             colores = colores.map(function (c, i) { return serie.claves[i] === serie.elegido ? c : c + "40"; });
         }
@@ -247,7 +245,6 @@
     }
 
     function sinGraficos() {
-        // Sin la librería de gráficos, los mismos datos se muestran como tablas abiertas.
         document.querySelectorAll(".datos-grafico").forEach(function (d) { d.open = true; });
         document.querySelectorAll(".aviso-sin-graficos").forEach(function (a) { a.hidden = false; });
     }
@@ -357,7 +354,6 @@
     form.elements.nivel.addEventListener("change", cargar);
     form.addEventListener('input', function () { form.elements.hasta.setCustomValidity(''); document.getElementById('error-filtros').classList.add('d-none'); });
     document.getElementById("limpiar").addEventListener("click", function () { parametros.delete('cuenta'); form.reset();
-        // Asignar el valor de nuevo para que los selectores personalizados muestren "Todos".
         periodo.selectedIndex = 0; form.elements.cuenta.value = ""; form.elements.nivel.value = ""; document.querySelectorAll(".rango-propio").forEach(function (c) { c.classList.add("d-none"); }); form.elements.hasta.setCustomValidity(''); document.getElementById('error-filtros').classList.add('d-none'); cargar(); });
     new MutationObserver(function () { if (panel.classList.contains("listo")) cargar(); })
         .observe(document.documentElement, { attributes: true, attributeFilter: ["data-bs-theme"] });

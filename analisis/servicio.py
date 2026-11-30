@@ -19,7 +19,6 @@ logger = logging.getLogger(__name__)
 MINUTOS_MAXIMOS_ANALISIS = 10
 TAMANO_LOTE = 2000
 
-# El modelo se lee del disco una sola vez y se vuelve a leer si se reentrena.
 _modelo_en_memoria = {"marca": None, "paquete": None}
 
 
@@ -104,7 +103,6 @@ def ejecutar(analisis):
             for posicion, (registro_id, fila) in enumerate(zip(ids, resultado.itertuples(index=False)))
         ]
         with transaction.atomic():
-            # Al volver a analizar se conserva la revisión que el auditor ya hizo.
             revisiones = {
                 fila["registro_id"]: fila
                 for fila in ResultadoTransaccion.objects.filter(registro__carga=carga)

@@ -146,7 +146,7 @@ class SegundaRondaUsabilidadTests(PruebasFinalesBase):
                             "02/03/2023,1101,C-1,Factura proveedor B,250,0\n"
                             "02/03/2023,1101,C-1,Factura proveedor A,250,0\n")
         duplicados = list(carga.errores.filter(campo="duplicado").values_list("fila", flat=True))
-        self.assertEqual(len(duplicados), 1)  # solo la tercera, idéntica a la primera
+        self.assertEqual(len(duplicados), 1)
 
     def test_recalcular_duplicados_quita_solo_los_pendientes_que_sobran(self):
         from registros.models import ErrorValidacion
@@ -154,14 +154,13 @@ class SegundaRondaUsabilidadTests(PruebasFinalesBase):
         carga = self._subir("fecha,cuenta,comprobante,glosa,debe,haber\n"
                             "02/03/2023,1101,C-1,Concepto A,250,0\n"
                             "02/03/2023,1101,C-1,Concepto B,250,0\n")
-        # Aviso que habría generado la regla anterior (sin mirar la glosa).
         fila_b = carga.registros.get(glosa="Concepto B").fila_origen
         ErrorValidacion.objects.create(carga=carga, fila=fila_b, campo="duplicado", tipo="aviso",
                                        descripcion="Posible duplicado de la fila 2")
         salida = StringIO()
         call_command("recalcular_duplicados", carga=carga.id, stdout=salida)
         self.assertIn("se quitarían 1", salida.getvalue())
-        self.assertEqual(carga.errores.filter(campo="duplicado").count(), 1)  # simulación
+        self.assertEqual(carga.errores.filter(campo="duplicado").count(), 1)
         call_command("recalcular_duplicados", carga=carga.id, confirmar=True, stdout=StringIO())
         self.assertEqual(carga.errores.filter(campo="duplicado").count(), 0)
 

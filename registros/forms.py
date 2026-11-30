@@ -10,21 +10,17 @@ from .models import CargaArchivo, EmpresaAuditada, Gestion
 
 PATRON_TELEFONO = re.compile(r"\+?[0-9() -]{8,20}")
 PREFIJO_BOLIVIA = "591"
-PATRON_NUMERO_BOLIVIA = re.compile(r"[2-7][0-9]{7}")  # 2-4 fijos, 5 nacional, 6-7 celulares (ATT)
+PATRON_NUMERO_BOLIVIA = re.compile(r"[2-7][0-9]{7}")
 MINIMO_DIGITOS_EXTRANJERO = 8
 MAXIMO_DIGITOS_E164 = 15
-# NIT: se aceptan dígitos con guion o puntos como separadores.
 PATRON_NIT_CARACTERES = re.compile(r"[0-9]+(?:[. -][0-9]+)*")
 NIT_MINIMO_DIGITOS = 7
 NIT_MAXIMO_DIGITOS = 13
 PATRON_TIENE_LETRA = re.compile(r"[^\W\d_]", re.UNICODE)
-# Una misma letra o símbolo 4 o más veces seguidas ("aaaa", "xxxxx", "....") no aparece en
-# nombres reales; los números sí pueden repetirse ("Hotel 1000") y "III" sigue siendo válido.
 PATRON_RELLENO = re.compile(r"([^\W\d_])\1{3,}|([^\w\s])\2{3,}", re.IGNORECASE | re.UNICODE)
 NOMBRE_EMPRESA_MINIMO = 3
 NOMBRE_EMPRESA_MAXIMO = 150
 MENSAJE_RELLENO = "No se admite una misma letra o símbolo repetido 4 o más veces seguidas."
-# Rubro: descripción de la actividad, como en el padrón del SIN ("Importación / exportación").
 RUBRO_SIGNOS = " ,./-()&’'"
 
 
@@ -46,7 +42,6 @@ def _texto_visible(valor, multilinea=False):
 
 
 class EmpresaAuditadaForm(forms.ModelForm):
-    # Atajo para crear la primera gestión de la empresa desde este formulario.
     anio_gestion_inicial = forms.IntegerField(
         label="Año de la primera gestión a auditar (opcional)",
         required=False,
@@ -122,7 +117,6 @@ class EmpresaAuditadaForm(forms.ModelForm):
         }
         for nombre, ayuda in ayudas.items():
             self.fields[nombre].help_text = ayuda
-        # Toda empresa que se audita está inscrita en el SIN, así que siempre tiene NIT.
         self.fields["nit"].required = True
         self.fields["nit"].error_messages["required"] = "El NIT es obligatorio."
         self.fields["rubro"].help_text = "Actividad principal. Letras, espacios y , . / - ( ) &; sin números."
@@ -317,7 +311,6 @@ class GestionForm(forms.ModelForm):
         inicio = limpio.get("fecha_inicio")
         fin = limpio.get("fecha_fin")
         empresa = limpio.get("empresa")
-        # Sin fechas explícitas se usa el cierre fiscal de la empresa o el año calendario.
         if anio and not inicio and not fin:
             if empresa is not None:
                 inicio, fin = empresa.fechas_gestion_para(anio)
@@ -336,7 +329,6 @@ class GestionForm(forms.ModelForm):
             raise forms.ValidationError(
                 "La fecha de fin debe ser posterior a la fecha de inicio."
             )
-        # El periodo debe incluir el año indicado y durar como máximo un año.
         if anio and inicio and fin and anio not in (inicio.year, fin.year):
             self.add_error("fecha_fin", f"Las fechas no corresponden a la gestión {anio}.")
         if inicio and fin and (fin - inicio).days > 365:
@@ -345,7 +337,6 @@ class GestionForm(forms.ModelForm):
 
     def save(self, commit=True):
         instancia = super().save(commit=False)
-        # save(commit=False) no toma las fechas calculadas en clean(); se asignan aquí.
         instancia.fecha_inicio = self.cleaned_data.get("fecha_inicio", instancia.fecha_inicio)
         instancia.fecha_fin = self.cleaned_data.get("fecha_fin", instancia.fecha_fin)
         if commit:
@@ -434,16 +425,15 @@ class CargaArchivoForm(forms.ModelForm):
         return archivo
 
 
-# Firmas de inicio de archivo: la extensión sola se puede cambiar a mano.
-FIRMA_ZIP = b"PK\x03\x04"  # .xlsx (Excel moderno)
-FIRMA_OLE = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"  # .xls (Excel 97-2003)
+FIRMA_ZIP = b"PK\x03\x04"
+FIRMA_OLE = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
 
 
 def _validar_excel_comprimido(archivo):
     """Inspecciona el ZIP sin descomprimirlo antes de entregarlo al lector Excel."""
     try:
         if archivo.read(4) != FIRMA_ZIP:
-            return  # El formato OLE antiguo se valida al procesarlo.
+            return
         archivo.seek(0)
         with zipfile.ZipFile(archivo) as paquete:
             entradas = paquete.infolist()
@@ -467,7 +457,6 @@ def _contenido_coincide(archivo, extension):
     if extension == ".csv":
         return b"\x00" not in inicio and not inicio.startswith((FIRMA_ZIP, FIRMA_OLE, b"%PDF"))
     if extension in (".xlsx", ".xls"):
-        # Algunos sistemas guardan un .xlsx con extensión .xls: pandas lo lee igual.
         return inicio.startswith(FIRMA_ZIP) or inicio.startswith(FIRMA_OLE)
     if extension == ".pdf":
         return b"%PDF" in inicio

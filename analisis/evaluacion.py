@@ -17,7 +17,6 @@ NOMBRES_MODELOS = {
     "one_class_svm": "One-Class SVM",
 }
 
-# Tipos de anomalía que se inyectan y qué representan en un registro contable.
 TIPOS_INYECCION = {
     "monto_extremo": "Monto muy superior al habitual de la cuenta",
     "naturaleza_invertida": "Ingreso en el Debe o gasto en el Haber por un monto alto",
@@ -76,7 +75,7 @@ def inyectar_anomalias(df, proporcion_por_tipo=0.002, semilla=0):
                 else:
                     fila["debe"], fila["haber"] = 0.0, monto
             elif tipo == "duplicado":
-                pass  # copia exacta
+                pass
             elif tipo == "fecha_inusual":
                 fila["fecha"] = _domingo_cercano(fila["fecha"])
                 monto = _monto_alto(base, indice, rng)
@@ -101,7 +100,6 @@ def inyectar_anomalias(df, proporcion_por_tipo=0.002, semilla=0):
             nuevas.append(fila)
 
     return pd.concat([base, pd.DataFrame(nuevas)], ignore_index=True)
-
 
 
 def _matriz_variables(df_variables):
@@ -142,7 +140,6 @@ def puntuar(nombre, X, contaminacion, semilla):
     return np.asarray(puntajes, dtype=float), (predicciones == -1).astype(int), segundos
 
 
-
 def _metricas_binarias(etiquetas, predicciones):
     verdaderos = int(((etiquetas == 1) & (predicciones == 1)).sum())
     falsos_pos = int(((etiquetas == 0) & (predicciones == 1)).sum())
@@ -173,13 +170,11 @@ def _metricas_ranking(etiquetas, puntajes):
 
 
 def _normalizar(puntajes):
-    # Se recorta el 0,1 % superior para que un valor extremo no aplaste la escala.
     minimo, maximo = puntajes.min(), np.quantile(puntajes, 0.999)
     puntajes = np.minimum(puntajes, maximo)
     if maximo == minimo:
         return np.zeros_like(puntajes)
     return (puntajes - minimo) / (maximo - minimo)
-
 
 
 def evaluar(df, nombre_dataset, repeticiones=3, contaminacion=0.05, proporcion_por_tipo=0.002):
@@ -223,7 +218,6 @@ def evaluar(df, nombre_dataset, repeticiones=3, contaminacion=0.05, proporcion_p
             for clave, valor in _metricas_ranking(inyectada, puntajes).items():
                 fila[f"inyectadas_{clave}"] = valor
 
-            # Avisos por reglas: solo sobre los registros originales.
             if aviso[originales].sum():
                 fila["avisos_reglas"] = int(aviso[originales].sum())
                 fila["avisos_recall"] = float(predicciones[originales][aviso[originales] == 1].mean())

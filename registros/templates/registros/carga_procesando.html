@@ -109,7 +109,6 @@
                         nota.textContent = window.mensajeFalloRed(err);
                         return;
                     }
-                    // Reintentar con mayor espera; el procesamiento continúa en el servidor.
                     fallos += 1;
                     nota.textContent = window.mensajeFalloRed(err) + " Se reintentará automáticamente.";
                     setTimeout(consultar, Math.min(2000 * (fallos + 1), 15000));

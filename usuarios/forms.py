@@ -112,7 +112,6 @@ class DatosPersonalesForm(NombresMixin, forms.ModelForm):
 
 
 class LoginForm(AuthenticationForm):
-    # Mensaje corto; no dice cuál de los dos datos falló (no revela si el usuario existe).
     error_messages = {
         **AuthenticationForm.error_messages,
         "invalid_login": "Usuario o contraseña incorrectos.",
@@ -136,7 +135,6 @@ class CambiarClaveForm(PasswordChangeForm):
 
     def clean(self):
         limpio = super().clean()
-        # Aquí sí se conoce la contraseña actual: se compara directamente con la nueva.
         anterior, nueva = limpio.get("old_password"), limpio.get("new_password1")
         if anterior and nueva and muy_parecidas(anterior, nueva):
             self.add_error("new_password1", "La contraseña nueva es muy parecida a la actual. Elegir una distinta.")
@@ -157,7 +155,6 @@ class PerfilForm(forms.ModelForm):
         fields = ["avatar", "avatar_preset"]
         labels = {"avatar": "Foto de perfil"}
         widgets = {
-            # Sin "Actualmente / Limpiar": elegir un avatar predefinido ya reemplaza la foto.
             "avatar": forms.FileInput(attrs={"class": "d-none", "accept": "image/*"}),
             "avatar_preset": forms.HiddenInput(),
         }

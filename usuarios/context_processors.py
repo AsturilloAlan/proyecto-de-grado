@@ -1,7 +1,6 @@
 """Navegación de la interfaz."""
 from django.urls import resolve, reverse
 
-# url_name -> (destino del botón volver, texto). Solo páginas fuera del menú principal.
 _MAPA_VOLVER = {
     "registros:gestion_crear": ("registros:cargar", "Volver a cargar registros"),
     "registros:gestion_editar": ("registros:cargar", "Volver a cargar registros"),

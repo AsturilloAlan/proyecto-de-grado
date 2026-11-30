@@ -80,7 +80,6 @@ class EntradasAdversarialesTests(TestCase):
             paquete.writestr("[Content_Types].xml", "x" * 1024)
             paquete.writestr("xl/workbook.xml", "x" * 1024)
         archivo.seek(0)
-        # Límite reducido: verifica la defensa sin generar una bomba real.
         with patch("registros.forms.TAMANO_MAXIMO_EXCEL_EXPANDIDO", 1000), self.assertRaises(ValidationError):
             _validar_excel_comprimido(archivo)
         self.assertEqual(archivo.tell(), 0)
@@ -95,7 +94,6 @@ class CsvBinarioTests(TestCase):
         self.assertFalse(_contenido_coincide(SimpleUploadedFile("x.csv", b"MZ\x90\x00\x03\x00binario"), ".csv"))
         self.assertFalse(_contenido_coincide(SimpleUploadedFile("x.csv", b"%PDF-1.7 ..."), ".csv"))
         self.assertTrue(_contenido_coincide(SimpleUploadedFile("x.csv", "fecha,cuenta\n01/01/2023,1101\n".encode()), ".csv"))
-
 
 
 class LibroMayorTests(TestCase):
@@ -125,7 +123,7 @@ class LibroMayorTests(TestCase):
 
     def test_movimientos_en_orden_de_fecha(self):
         respuesta = self.client.get(self.url, {"cuenta": self.caja.id})
-        self.assertEqual([m.fila_origen for m in respuesta.context["pagina"]], [2, 1, 3])  # 3, 5 y 9 ene
+        self.assertEqual([m.fila_origen for m in respuesta.context["pagina"]], [2, 1, 3])
         self.assertFalse(respuesta.context["hay_saldo_libro"])
         self.assertNotContains(respuesta, "Saldo según el libro")
 
@@ -146,7 +144,6 @@ class LibroMayorTests(TestCase):
     def test_otra_carga_o_parametros_raros_no_rompen(self):
         self.assertEqual(self.client.get(self.url, {"cuenta": "abc", "fila": "-1", "pagina": "zz"}).status_code, 200)
         self.assertEqual(self.client.get(reverse("registros:libro_mayor", args=[99999])).status_code, 404)
-
 
 
 class ContadorEmpresaTests(TestCase):

@@ -15,10 +15,8 @@ from .services import procesar_carga
 
 logger = logging.getLogger(__name__)
 
-# Tiempo máximo para detectar una carga interrumpida tras un reinicio o fallo.
 MINUTOS_MAXIMOS_PROCESO = 10
 
-# Un solo trabajador por proceso del servidor; el candado evita arrancar dos.
 _candado = threading.Lock()
 _trabajador_activo = False
 
@@ -41,7 +39,6 @@ def procesar_con_manejo_de_errores(carga):
     try:
         procesar_carga(carga)
     except Exception:
-        # procesar_carga no deja datos a medias; solo se marca la carga como fallida.
         logger.exception("Fallo al procesar la carga #%s", carga.id)
         try:
             _marcar_fallida(
@@ -50,9 +47,7 @@ def procesar_con_manejo_de_errores(carga):
                 "fila. Corresponde anular la carga y verificar el formato del archivo.",
             )
         except Exception:
-            # Sin base de datos: queda en sistema.log y la carga se detecta como interrumpida.
             logger.critical("No se pudo marcar como fallida la carga #%s", carga.id, exc_info=True)
-
 
 
 def _en_cola():
@@ -67,7 +62,6 @@ def _tomar(carga_id):
 
 
 def _analisis():
-    # Importación diferida: la app analisis depende de registros.
     from analisis import servicio
     return servicio
 
@@ -109,13 +103,11 @@ def _bucle_trabajador():
         try:
             procesar_cola()
         except Exception:
-            # La próxima consulta de estado reinicia el trabajador; la carga permanece en cola.
             logger.critical("El trabajador de la cola de cargas se detuvo", exc_info=True)
             with _candado:
                 _trabajador_activo = False
             connections.close_all()
             return
-        # El candado evita dejar sin trabajador una carga que llega al vaciarse la cola.
         with _candado:
             try:
                 hay_mas = _hay_trabajo()

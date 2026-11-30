@@ -87,7 +87,7 @@ class ReporteAtipicasTests(TestCase):
         self.assertContains(respuesta, "Reporte de transacciones atípicas priorizadas")
         self.assertContains(respuesta, "NIT 1234567")
         self.assertContains(respuesta, "Sin respaldo documental")
-        self.assertContains(respuesta, "Revisión en curso:")  # quedan 2 sin validar
+        self.assertContains(respuesta, "Revisión en curso:")
         self.assertContains(respuesta, "Cómo leer este reporte")
 
     def test_cada_emision_queda_registrada_sin_duplicar_recargas(self):
@@ -143,7 +143,7 @@ class ReporteAtipicasTests(TestCase):
         self.assertNotContains(respuesta, "Historial de reportes emitidos")
         self.assertContains(respuesta, "Abrir hallazgos")
         self.assertContains(respuesta, reverse("reportes:hallazgos_gestion", args=[self.empresa.id, self.gestion.id]))
-        self.assertNotContains(respuesta, "Comparativo PDF")  # Una sola gestión no necesita comparación.
+        self.assertNotContains(respuesta, "Comparativo PDF")
         self.assertEqual(len(respuesta.context["emitidos"]), 1)
 
     def test_el_reporte_de_observaciones_tambien_se_registra(self):
@@ -184,7 +184,7 @@ class ReporteAtipicasTests(TestCase):
         self.assertEqual({c.id for c in datos["cargas"]}, {self.carga.id, segunda.id})
         self.assertTrue(datos["varias_cargas"])
         self.assertEqual(datos["total_registros"], 10)
-        self.assertEqual(datos["listado"][0]["carga_id"], segunda.id)  # 90.000 es la más atípica
+        self.assertEqual(datos["listado"][0]["carga_id"], segunda.id)
         self.assertContains(respuesta, "Consolidado de 2 cargas")
         self.assertContains(respuesta, f"No: anulada")
         emision = ReporteGenerado.objects.get(tipo="atipicas", carga__isnull=True)
@@ -259,21 +259,18 @@ class ReporteAtipicasTests(TestCase):
         self.assertEqual(datos["filtros_texto"], "Solo cuentas tributarias")
         respuesta = self.client.get(self.url, {"tributarias": "1"})
         self.assertContains(respuesta, "En cuentas de impuestos")
-        # La mención al Informe Tributario Complementario quedó solo en el PDF y el Excel.
         self.assertContains(respuesta, "Solo cuentas de impuestos")
 
     def test_hallazgos_une_modelo_y_reglas_sin_repetir(self):
-        principal = self.atipicas[0]  # 40.000
+        principal = self.atipicas[0]
         principal.revision = "relevante"
         principal.comentario_revision = "Sin respaldo"
         principal.revisado_por = self.auditor
         principal.save()
-        # La misma fila también fue observada por una regla.
         ErrorValidacion.objects.create(
             carga=self.carga, fila=principal.registro.fila_origen, campo="duplicado", tipo="aviso",
             revisado=True, estado_revision="observado", descripcion="Posible duplicado de la fila 2",
             comentario_revision="Duplicado confirmado", revisado_por=self.auditor)
-        # Otra fila, que el modelo no señaló, observada por una regla.
         normal = ResultadoTransaccion.objects.filter(registro__carga=self.carga, atipica=False).first()
         ErrorValidacion.objects.create(
             carga=self.carga, fila=normal.registro.fila_origen, campo="comprobante", tipo="aviso",
@@ -282,9 +279,9 @@ class ReporteAtipicasTests(TestCase):
         datos = servicio.reporte_hallazgos([self.carga])
         self.assertEqual(len(datos["hallazgos"]), 2)
         self.assertEqual([h["origen"] for h in datos["hallazgos"]], ["Modelo y reglas", "Reglas"])
-        self.assertEqual(datos["hallazgos"][0]["importe"], 40000)  # ordenados por importe
+        self.assertEqual(datos["hallazgos"][0]["importe"], 40000)
         self.assertEqual(datos["por_origen"], {"modelo": 0, "reglas": 1, "ambos": 1})
-        self.assertTrue(datos["es_borrador"])  # quedan atípicas sin revisar
+        self.assertTrue(datos["es_borrador"])
         respuesta = self.client.get(reverse("reportes:hallazgos_gestion",
                                             args=[self.empresa.id, self.gestion.id]))
         self.assertContains(respuesta, "Hallazgos de auditoría")
@@ -299,12 +296,12 @@ class ReporteAtipicasTests(TestCase):
             revisado=True, estado_revision="seguimiento", descripcion="Posible duplicado de la fila 2",
             comentario_revision="Cotejar con la factura", revisado_por=self.auditor)
         hallazgos = servicio.reporte_hallazgos([self.carga])
-        self.assertEqual(len(hallazgos["hallazgos"]), 0)  # no es hallazgo todavía
+        self.assertEqual(len(hallazgos["hallazgos"]), 0)
         self.assertEqual([s.comentario_revision for s in hallazgos["en_seguimiento"]], ["Cotejar con la factura"])
         self.assertTrue(hallazgos["es_borrador"])
         observaciones = servicio.reporte_observaciones([self.carga])
         self.assertEqual(observaciones["avisos_seguimiento"], 1)
-        self.assertEqual(len(observaciones["filas_reporte"]), 0)  # no va al documento de la empresa
+        self.assertEqual(len(observaciones["filas_reporte"]), 0)
         respuesta = self.client.get(reverse("reportes:hallazgos_gestion",
                                             args=[self.empresa.id, self.gestion.id]))
         self.assertContains(respuesta, "Cotejar con la factura")
@@ -312,11 +309,10 @@ class ReporteAtipicasTests(TestCase):
     def test_variacion_frente_a_la_gestion_anterior(self):
         g2024 = Gestion.objects.create(
             anio=2024, fecha_inicio=date(2024, 1, 1), fecha_fin=date(2024, 12, 31))
-        # 2024: un libro distinto con una sola transacción grande.
         self._subir(g2024, "fecha,cuenta,glosa,debe,haber\n05/03/2024,5101,Gasto,10,0\n"
                            "06/03/2024,5101,Gasto,12,0\n07/03/2024,5101,Gasto,90000,0\n")
         filas = servicio.comparativo_empresa(self.empresa)
-        self.assertIsNone(filas[0]["variacion_atipicas"])  # 2023 no tiene anterior
+        self.assertIsNone(filas[0]["variacion_atipicas"])
         self.assertEqual(filas[1]["anterior"], self.gestion)
         esperado = (filas[1]["atipicas"] - filas[0]["atipicas"]) * 100 / filas[0]["atipicas"]
         self.assertAlmostEqual(filas[1]["variacion_atipicas"], esperado)
@@ -337,7 +333,6 @@ class ExportacionTests(TestCase):
         self.empresa = EmpresaAuditada.objects.create(nombre="Empresa Export S.A.", nit="999")
         self.gestion = Gestion.objects.create(
             anio=2023, fecha_inicio=date(2023, 1, 1), fecha_fin=date(2023, 12, 31))
-        # Una glosa que empieza como fórmula de Excel no debe ejecutarse al abrir el archivo.
         contenido = CSV_VALIDACION.replace("Pago extraordinario 5", "=SUMA(1+1)")
         servicio_analisis._modelo_en_memoria.update(marca=None, paquete=None)
         with patch.object(servicio_analisis, "_paquete", return_value=paquete_de_prueba()):
@@ -365,11 +360,11 @@ class ExportacionTests(TestCase):
         self.assertEqual(libro.sheetnames, ["Resumen", "Alcance", "Indicadores", "Validación",
                                             "Utilidad del modelo", "Listado", "Tributarias", "Por nivel", "Por motivo", "Por cuenta", "Por mes"])
         listado = libro["Listado"]
-        self.assertEqual(listado.max_row, 3 + 3)  # título, vacío, cabecera y 3 filas
+        self.assertEqual(listado.max_row, 3 + 3)
         valores = [c.value for fila in listado.iter_rows() for c in fila]
         formula = next(v for v in valores if isinstance(v, str) and v.startswith("=SUMA"))
         celda = next(c for fila in listado.iter_rows() for c in fila if c.value == formula)
-        self.assertEqual(celda.data_type, "s")  # guardado como texto, no como fórmula
+        self.assertEqual(celda.data_type, "s")
 
     def test_atipicas_en_pdf_respeta_los_filtros(self):
         respuesta = self.client.get(self.url, {"formato": "pdf", "nivel": "medio"})
@@ -399,7 +394,7 @@ class ExportacionTests(TestCase):
         gestiones = libro["Gestiones"]
         self.assertEqual(gestiones.cell(row=4, column=1).value, 2023)
         self.assertTrue(self.client.get(url, {"formato": "pdf"}).content.startswith(b"%PDF"))
-        self.assertEqual(self.client.get(url).status_code, 302)  # sin formato vuelve al índice
+        self.assertEqual(self.client.get(url).status_code, 302)
 
     def _texto_pdf(self, contenido):
         from io import BytesIO
@@ -413,7 +408,6 @@ class ExportacionTests(TestCase):
         auditor = self._texto_pdf(self.client.get(url, {"formato": "pdf"}).content)
         self.assertIn("Elaborado por", auditor)
         self.assertIn("Revisado y aprobado por", auditor)
-        # El socio (Administrador) firma una sola vez.
         socio = User.objects.create_user(username="socio", password="Clave-Segura123")
         socio.groups.add(Group.objects.get_or_create(name="Administrador")[0])
         self.client.force_login(socio)
@@ -494,10 +488,9 @@ class PanoramaTests(TestCase):
         cuenta = next(o["id"] for o in datos["opciones_cuenta"] if o["texto"].startswith("1101"))
         datos = self.client.get(self.datos_url, {"cuenta": cuenta}).json()
         self.assertEqual(datos["mas_atipicas"][0]["cuenta"][:4], "1101")
-        self.assertEqual(len(datos["opciones_cuenta"]), 2)  # el selector conserva todas las cuentas
+        self.assertEqual(len(datos["opciones_cuenta"]), 2)
         datos = self.client.get(self.datos_url, {"nivel": "muy_alto"}).json()
         self.assertEqual(datos["resumen"]["atipicas"], 0)
-        # El gráfico de niveles conserva el reparto completo y marca el nivel elegido.
         self.assertEqual(sum(datos["por_nivel"]["cantidades"]), 2)
         self.assertEqual(datos["por_nivel"]["elegido"], "muy_alto")
 
@@ -546,7 +539,6 @@ class PeriodosGestionTests(TestCase):
         self.assertEqual(p["t1"], ("2023-04-01", "2023-06-30"))
         self.assertEqual(p["t4"], ("2024-01-01", "2024-03-31"))
         self.assertEqual(p["cierre"], ("2024-03-01", "2024-03-31"))
-
 
 
 class SelectorGestionesTests(TestCase):

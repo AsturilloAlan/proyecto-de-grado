@@ -51,7 +51,6 @@ class EmpresaAuditadaFormTests(TestCase):
         self.assertIn("nombre", form.errors)
 
     def test_nombre_con_numeros_y_letras_es_valido(self):
-        # Los nombres de empresa pueden contener números, como «3M Bolivia».
         form = EmpresaAuditadaForm(
             data={"nombre": "3M Bolivia S.R.L.", "nit": "1023456021", "categoria_cierre": "general"}
         )
@@ -414,7 +413,6 @@ class CargaArchivoFormTests(TestCase):
         Workbook().save(libro)
         self.assertTrue(self._form_con("libro.xlsx", libro.getvalue()).is_valid())
         self.assertTrue(self._form_con("libro.xls", b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1resto").is_valid())
-        # Un .xlsx guardado con extensión .xls también se acepta: pandas lo lee igual.
         self.assertTrue(self._form_con("libro.xls", libro.getvalue()).is_valid())
 
     def test_pdf_sin_firma_es_rechazado(self):
@@ -449,7 +447,6 @@ class ProcesarCargaTests(TestCase):
         )
 
     def test_filas_validas_se_guardan_y_carga_queda_validada(self):
-        # Cuentas existentes para aislar el caso sin avisos de cuenta nueva.
         CuentaContable.objects.create(empresa=self.empresa, codigo="1001", nombre="Cuenta 1001")
         CuentaContable.objects.create(empresa=self.empresa, codigo="2001", nombre="Cuenta 2001")
         csv = (
@@ -499,7 +496,6 @@ class ProcesarCargaTests(TestCase):
         carga.refresh_from_db()
 
         self.assertTrue(CuentaContable.objects.filter(codigo="9999").exists())
-        # El aviso de cuenta nueva permite guardar la fila, pero deja la carga pendiente de revisión.
         self.assertEqual(carga.estado, "con_observaciones")
         self.assertEqual(carga.registros_con_error, 0)
         self.assertEqual(carga.registros_con_aviso, 1)
@@ -543,7 +539,6 @@ class ProcesarCargaTests(TestCase):
         )
 
     def test_activo_no_genera_aviso_de_naturaleza_cuenta(self):
-        # Un movimiento habitual de Activo no debe generar avisos de naturaleza de cuenta.
         CuentaContable.objects.create(empresa=self.empresa, codigo="1001", nombre="Caja", tipo="activo")
         csv = "fecha,cuenta,glosa,debe,haber\n01/01/2023,1001,Depósito,100,0\n"
         carga = self._crear_carga(csv)
@@ -556,7 +551,6 @@ class ProcesarCargaTests(TestCase):
         )
 
     def test_mismo_comprobante_distinta_cuenta_no_es_duplicado(self):
-        # Un comprobante repartido entre distintas cuentas no constituye un duplicado.
         CuentaContable.objects.create(empresa=self.empresa, codigo="1001", nombre="Caja", tipo="activo")
         CuentaContable.objects.create(empresa=self.empresa, codigo="2001", nombre="Proveedores", tipo="pasivo")
         csv = (
@@ -578,7 +572,6 @@ class ProcesarCargaTests(TestCase):
         bloques), y con subtotales intercalados que deben ignorarse en vez de
         tratarse como cuentas nuevas.
         """
-        # Cuentas existentes para comprobar el estado validado sin avisos de cuenta nueva.
         CuentaContable.objects.create(empresa=self.empresa, codigo="1-1-1-01-01", nombre="Caja moneda nacional")
         CuentaContable.objects.create(empresa=self.empresa, codigo="2-1-2-01", nombre="Cuentas por pagar")
         csv = (
@@ -633,7 +626,6 @@ class ProcesarCargaTests(TestCase):
         """Una transacción fechada fuera del rango de la gestión seleccionada no se
         rechaza, pero se deja un aviso para que el auditor lo revise.
         """
-        # Dos filas dentro del periodo: con una sola fuera, no es un archivo de otra gestión.
         csv = (
             "fecha,cuenta,glosa,debe,haber\n"
             "01/03/2023,1001,Pago A,10,0\n02/03/2023,1001,Pago B,20,0\n"
@@ -852,7 +844,7 @@ class CargaAnularViewTests(TestCase):
         self.assertNotContains(detalle, "Anular carga")
 
     def test_auditor_puede_anular_su_propia_carga(self):
-        carga = self._crear_carga()  # subida por el auditor
+        carga = self._crear_carga()
         self.client.login(username="auditor", password="Clave-Segura123")
 
         detalle = self.client.get(reverse("registros:detalle_carga", args=[carga.id]))
@@ -1129,7 +1121,6 @@ class DetalleCargaIrAFilaTests(TestCase):
             registros_validos=120,
         )
         cuenta = CuentaContable.objects.create(codigo="1001", nombre="Caja")
-        # Se omite la fila 61 para probar la paginación con huecos en las filas de origen.
         registros = [
             RegistroContable(
                 carga=self.carga,
@@ -1175,7 +1166,6 @@ class DetalleCargaIrAFilaTests(TestCase):
             reverse("registros:detalle_carga", args=[self.carga.id]), {"fila": 52, "pagina": 3}
         )
         self.assertEqual(respuesta.context["registros_pagina"].number, 2)
-        # El salto a una fila no debe persistir en los enlaces de paginación.
         self.assertNotIn("fila=", respuesta.context["registros_querystring"])
 
     def test_buscar_fila_mas_alla_del_total_cae_en_la_ultima_pagina(self):
@@ -1205,7 +1195,6 @@ class DetalleCargaFiltrosTests(TestCase):
             usuario=self.admin, empresa=empresa, gestion=gestion, estado="validado",
         )
         cuenta_1 = CuentaContable.objects.create(codigo="1-1-1-01-01", nombre="Caja", tipo="activo")
-        # Un «2» intermedio en el código no pertenece al grupo contable 2.
         cuenta_1b = CuentaContable.objects.create(codigo="1-1-2-01-01", nombre="Banco", tipo="activo")
         cuenta_2 = CuentaContable.objects.create(codigo="2-1-1-01", nombre="Proveedores", tipo="pasivo")
         RegistroContable.objects.create(
@@ -1486,7 +1475,6 @@ class BorrarDatosPruebaCommandTests(TestCase):
         self.assertEqual(EmpresaAuditada.objects.count(), 0)
         self.assertEqual(Gestion.objects.count(), 0)
         self.assertEqual(CuentaContable.objects.count(), 0)
-        # Los usuarios NO se tocan.
         self.assertEqual(User.objects.count(), 1)
 
     def test_borra_reportes_emitidos_y_analisis_sin_bloquear_empresas(self):
@@ -1517,7 +1505,6 @@ class BorrarDatosPruebaCommandTests(TestCase):
         self.assertEqual(EmpresaAuditada.objects.count(), 1)
         self.assertEqual(Gestion.objects.count(), 1)
         self.assertEqual(list(HistorialCambio.objects.values_list("modelo", flat=True)), ["User"])
-
 
 
 def _post_json(client, url, payload):
@@ -2137,14 +2124,12 @@ class RevisionSistemaOctubreTests(TestCase):
         self.assertTrue(datos["ok"])
         self.assertEqual((datos["avisos_pendientes"], datos["avisos_seguimiento"]), (2, 1))
         aviso = ErrorValidacion.objects.get(pk=self.avisos[0].pk)
-        self.assertTrue(aviso.revisado)  # cuenta como revisado para confirmar la carga
+        self.assertTrue(aviso.revisado)
         self.assertEqual(aviso.estado_revision, "seguimiento")
         self.assertTrue(HistorialCambio.objects.filter(
             modelo="ErrorValidacion", objeto_id=aviso.pk, valor_nuevo__startswith="seguimiento").exists())
-        # Sin justificación no se acepta.
         url2 = reverse("registros:aviso_marcar_estado", args=[self.carga.id, self.avisos[1].id])
         self.assertEqual(_post_json(self.client, url2, {"estado": "seguimiento", "comentario": ""}).status_code, 400)
-        # La pestaña de seguimiento lo lista.
         respuesta = self.client.get(reverse("registros:detalle_carga", args=[self.carga.id]),
                                     {"pestana": "avisos", "estado_aviso": "seguimiento"})
         self.assertContains(respuesta, f'id="aviso-fila-{aviso.id}"')
@@ -2395,7 +2380,6 @@ class FrasesContradictoriasTests(TestCase):
         self.assertEqual(respuesta.status_code, 400)
         self.aviso.refresh_from_db()
         self.assertFalse(self.aviso.revisado)
-        # Completada con la referencia del documento ya es un texto propio y se acepta.
         respuesta = _post_json(self.client, url, {"estado": "valido", "comentario": frase_valido + " Factura N.º 12"})
         self.assertEqual(respuesta.status_code, 200)
 
@@ -2412,7 +2396,6 @@ class FrasesContradictoriasTests(TestCase):
         self.aviso.save()
         respuesta = self.client.get(reverse("registros:reporte_observaciones", args=[self.carga.id]))
         self.assertContains(respuesta, "Fundamento del auditor")
-        # La columna del contador queda vacía: el fundamento del auditor no se le atribuye.
         self.assertContains(respuesta, '<td class="celda-respuesta"></td>')
 
 
@@ -2480,7 +2463,6 @@ class VistaErroresTests(TestCase):
         self.assertIn(">Archivo<", contenido)
 
 
-
 class CorreccionesRevisionCodigoTests(TestCase):
     """Hallazgos de la revisión de código del 04/10/2026."""
 
@@ -2500,7 +2482,7 @@ class CorreccionesRevisionCodigoTests(TestCase):
     def test_resultado_no_pisa_una_anulacion_hecha_durante_el_proceso(self):
         carga = self._carga()
         CargaArchivo.objects.filter(pk=carga.pk).update(estado="anulada")
-        procesar_carga(carga)  # el objeto en memoria todavía dice "pendiente"
+        procesar_carga(carga)
         carga.refresh_from_db()
         self.assertEqual(carga.estado, "anulada")
         self.assertEqual(carga.registros.count(), 0)

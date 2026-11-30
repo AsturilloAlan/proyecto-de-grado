@@ -284,7 +284,6 @@
         });
     });
     (function () {
-        // No recargar si hay un archivo seleccionado: se perdería la selección.
         var filas = document.querySelectorAll(".fila-carga[data-estado-url]");
         if (!filas.length) return;
         var archivo = document.getElementById("{{ form.archivo.id_for_label }}");
@@ -302,7 +301,6 @@
                 } else if (fallosSeguidos < 5) {
                     setTimeout(revisar, 4000);
                 }
-                // Tras cinco fallos se detiene la consulta hasta recargar la página.
             });
         }
         setTimeout(revisar, 3000);
@@ -353,7 +351,6 @@
             return "bi-file-earmark-check";
         }
 
-        // Misma regla que el servidor; aquí solo evita esperar la subida para ver el error.
         var EXTENSIONES = ["xlsx", "xls", "csv", "pdf"];
         var TAMANO_MAXIMO = 20 * 1024 * 1024;
         var errorEl = document.getElementById("dropzone-error");
@@ -398,7 +395,6 @@
         }
         input.addEventListener("change", actualizarVista);
 
-        // El clic se controla fuera de un label para que «quitar» no abra el selector.
         zona.addEventListener("click", function (e) {
             if (botonQuitar && botonQuitar.contains(e.target)) return;
             input.click();

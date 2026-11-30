@@ -7,7 +7,6 @@ COLUMNAS_BASE = [
     "cuenta_frecuencia", "monto_zscore_cuenta", "comprobante_vacio",
 ]
 TIPOS_CUENTA = ["activo", "pasivo", "patrimonio", "ingreso", "gasto"]
-# Columnas fijas del modelo final: una carga sin cuentas de algún tipo recibe esa columna en 0.
 COLUMNAS_MODELO = COLUMNAS_BASE + [f"tipo_{tipo}" for tipo in TIPOS_CUENTA]
 
 FERIADOS_FIJOS = {(1, 1), (1, 22), (5, 1), (6, 21), (8, 6), (11, 2), (12, 25)}
@@ -39,7 +38,6 @@ def construir_variables(df):
     df = pd.get_dummies(df, columns=["cuenta_tipo"], prefix="tipo")
     df["cuenta_frecuencia"] = df.groupby("cuenta_codigo")["cuenta_codigo"].transform("count")
 
-    # Monto respecto de lo habitual en su cuenta (z-score); 0 si la cuenta no varía.
     promedio = df.groupby("cuenta_codigo")["monto_abs"].transform("mean")
     desvio = df.groupby("cuenta_codigo")["monto_abs"].transform("std").replace(0, np.nan)
     df["monto_zscore_cuenta"] = ((df["monto_abs"] - promedio) / desvio).fillna(0.0)

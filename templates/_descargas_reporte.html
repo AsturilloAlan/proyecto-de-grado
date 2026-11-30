@@ -1,4 +1,3 @@
-{% comment %}Conserva los filtros al exportar. sin_imprimir=True oculta el botón de impresión.{% endcomment %}
 <div class="d-flex flex-wrap gap-2">
     <a class="btn btn-sm btn-guindo" href="?{% if request.GET.urlencode %}{{ request.GET.urlencode }}&amp;{% endif %}formato=pdf">
         <i class="bi bi-file-earmark-pdf"></i> Descargar PDF
@@ -14,7 +13,6 @@
     {% endif %}
 </div>
 <script>
-    // Descarga el PDF como blob y lo imprime desde un iframe oculto (mismo método que print-js).
     document.querySelectorAll(".boton-imprimir-pdf").forEach(function (boton) {
         boton.addEventListener("click", function () {
             var url = boton.dataset.url;
@@ -34,7 +32,6 @@
                     marco.style.cssText = "position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;";
                     marco.src = URL.createObjectURL(new Blob([blob], { type: "application/pdf" }));
                     marco.onload = function () {
-                        // El visor de PDF necesita un momento para cargar antes de imprimir.
                         setTimeout(function () {
                             try {
                                 marco.contentWindow.focus();

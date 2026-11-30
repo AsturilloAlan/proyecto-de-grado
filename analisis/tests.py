@@ -84,8 +84,8 @@ class EntrenamientoTests(SimpleTestCase):
         paquete = modelo.entrenar([("a", dataset_sintetico()), ("b", dataset_sintetico(semilla=1))],
                                   modelo.CONFIGURACION_BASE)
         meta = paquete["metadatos"]
-        self.assertEqual(meta["registros_entrenamiento"], 640)  # 80 % de 800
-        self.assertEqual(meta["prueba"]["registros_normales"], 160)  # 20 % de 800
+        self.assertEqual(meta["registros_entrenamiento"], 640)
+        self.assertEqual(meta["prueba"]["registros_normales"], 160)
         self.assertGreater(meta["prueba"]["casos_conocidos"], 0)
         for clave in ("auc_pr", "auc_roc", "precision", "recall", "f1"):
             self.assertIn(clave, meta["prueba"]["metricas"])
@@ -101,7 +101,7 @@ class EntrenamientoTests(SimpleTestCase):
     def test_guardar_cargar_y_puntuar_sin_reentrenar(self):
         paquete = modelo.entrenar([("a", dataset_sintetico())], modelo.CONFIGURACION_BASE)
         nueva = dataset_sintetico(registros=60, semilla=5)
-        nueva.loc[0, "debe"] = 900000.0  # monto fuera de lo habitual
+        nueva.loc[0, "debe"] = 900000.0
         with tempfile.TemporaryDirectory() as carpeta:
             modelo.guardar(paquete, carpeta)
             resultado = modelo.puntuar(nueva, modelo.cargar(carpeta))
@@ -140,8 +140,6 @@ class EntrenamientoTests(SimpleTestCase):
             with self.assertRaises(FileNotFoundError):
                 modelo.cargar(carpeta)
 
-
-# Integración del modelo con el flujo de carga
 
 from datetime import date, timedelta  # noqa: E402
 from unittest.mock import patch  # noqa: E402
@@ -304,7 +302,7 @@ class IntegracionModeloTests(TestCase):
                     usuario=self.auditor, empresa=self.empresa, gestion=self.gestion))
         with patch.object(servicio, "_paquete", return_value=paquete_de_prueba()):
             procesadas = procesamiento.procesar_cola()
-        self.assertEqual(procesadas, 4)  # 2 cargas + 2 análisis
+        self.assertEqual(procesadas, 4)
         for carga in cargas:
             self.assertEqual(AnalisisCarga.objects.get(carga=carga).estado, "completado")
 
@@ -316,7 +314,6 @@ class IntegracionModeloTests(TestCase):
         analisis = AnalisisCarga.objects.get(carga=carga)
         self.assertTrue(servicio.revisar_interrumpido(analisis))
         self.assertEqual(analisis.estado, "error")
-
 
 
 from io import StringIO  # noqa: E402
@@ -450,7 +447,6 @@ class ValidacionPreliminarTests(TestCase):
         self.assertIn("Válida", contenido)
 
 
-
 import importlib.util  # noqa: E402
 from unittest import skipUnless  # noqa: E402
 
@@ -468,7 +464,6 @@ class VariablesDeFechaTests(SimpleTestCase):
                               "2023-05-01", "2023-04-26")
         self.assertEqual(es_cierre_o_apertura(fechas).tolist(),
                          [True, True, True, False, False, False])
-        # 30/04 domingo de cierre: hábil para el modelo; 23/04 domingo; 01/05 feriado.
         self.assertEqual(es_dia_no_habil(fechas).tolist(),
                          [False, False, False, True, True, False])
 
@@ -488,7 +483,7 @@ class ExplicacionTests(SimpleTestCase):
 
     def test_nunca_da_como_motivo_el_cierre_de_mes_ni_un_dia_cualquiera(self):
         df = dataset_sintetico(registros=60)
-        df["fecha"] = "2023-04-30"  # domingo de cierre de mes
+        df["fecha"] = "2023-04-30"
         df.loc[0, ["debe", "haber"]] = [50000.0, 0.0]
         motivos = explicacion.explicar(df, paquete_de_prueba(), np.arange(60) == 0)
         textos = " ".join(m["texto"] for m in motivos[0])
@@ -497,13 +492,12 @@ class ExplicacionTests(SimpleTestCase):
 
     def test_dia_no_habil_que_no_es_cierre_si_es_motivo(self):
         df = dataset_sintetico(registros=60)
-        df.loc[0, "fecha"] = "2023-04-23"  # domingo a mitad de mes
+        df.loc[0, "fecha"] = "2023-04-23"
         motivos = explicacion.explicar(df, paquete_de_prueba(), np.arange(60) == 0)
         self.assertIn("día no hábil (domingo)", " ".join(m["texto"] for m in motivos[0]))
 
     def test_sin_motivo_con_sentido_se_dice_honestamente(self):
         df = dataset_sintetico(registros=60)
-        # Fila 3: jueves 05/01/2023, importe habitual, con comprobante.
         motivos = explicacion.explicar(df, paquete_de_prueba(), np.arange(60) == 3)
         self.assertEqual(motivos[3][0]["variable"], "combinacion")
 
@@ -657,7 +651,7 @@ class RevisionAgilTests(TestCase):
 class UmbralYTiposTests(SimpleTestCase):
     def test_con_umbral_se_marcan_solo_los_puntajes_que_lo_superan(self):
         paquete = paquete_de_prueba()
-        paquete["metadatos"]["umbral_atipica"] = 1000.0  # puntaje = importe en el modelo de prueba
+        paquete["metadatos"]["umbral_atipica"] = 1000.0
         df = dataset_sintetico(registros=10)
         df["debe"], df["haber"] = [500.0] * 9 + [5000.0], 0.0
         resultado = modelo.puntuar(df, paquete)
@@ -692,11 +686,10 @@ class AtipicasPorTipoTests(TestCase):
         url = reverse("registros:detalle_carga", args=[carga.id])
         respuesta = self.client.get(url, {"pestana": "atipicas"})
         tipos = {t["clave"]: t["total"] for t in respuesta.context["tipos_atipica"]}
-        # 40.000 es el importe más alto del libro; 20.000 y 30.000 son inusuales para la cuenta.
         self.assertEqual(tipos, {"monto": 1, "monto_cuenta": 2})
         self.assertContains(respuesta, "Importe alto")
         self.assertContains(respuesta, "Inusual para su cuenta")
         filtrada = self.client.get(url, {"pestana": "atipicas", "motivo": "dia_no_habil"})
-        self.assertEqual(filtrada.context["motivo_filtro"], "")  # tipo inexistente: se ignora
+        self.assertEqual(filtrada.context["motivo_filtro"], "")
         filtrada = self.client.get(url, {"pestana": "atipicas", "motivo": "monto_cuenta"})
         self.assertEqual(len(filtrada.context["atipicas_pagina"].object_list), 2)

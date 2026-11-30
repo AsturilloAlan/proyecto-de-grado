@@ -81,13 +81,11 @@ def validar_codigo(usuario, codigo_ingresado, codigo_id=None):
         return False, "Este código ya no sirve: pide uno nuevo con «Reenviar código»."
 
     if not hmac.compare_digest(ultimo.codigo.encode(), codigo_ingresado.strip().encode()):
-        # F() evita perder incrementos en intentos simultáneos.
         CodigoVerificacion.objects.filter(pk=ultimo.pk).update(intentos=F("intentos") + 1)
         if ultimo.intentos + 1 >= MAXIMO_INTENTOS_CODIGO:
             return False, "Código incorrecto. Este código ya no sirve: pide uno nuevo con «Reenviar código»."
         return False, "El código ingresado no es correcto."
 
-    # La actualización atómica permite consumir el código una sola vez.
     consumido = CodigoVerificacion.objects.filter(
         pk=ultimo.pk, usado=False, intentos__lt=MAXIMO_INTENTOS_CODIGO
     ).update(usado=True)

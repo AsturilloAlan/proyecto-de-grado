@@ -128,7 +128,6 @@ def _que_procede(cargas):
 def _entregar(request, tipo, datos, plantilla, documento, cifras, filtros_texto=""):
     """Registra la emisión y entrega el reporte en pantalla, PDF o Excel."""
     formato = _formato(request)
-    # Pasar de página en pantalla no es una emisión nueva: se reutiliza la última.
     anterior = None
     if formato == "pantalla" and request.GET.get("pagina"):
         anterior = ReporteGenerado.objects.filter(
@@ -151,7 +150,6 @@ def _entregar(request, tipo, datos, plantilla, documento, cifras, filtros_texto=
     contenido = exportar.a_pdf(doc) if formato == "pdf" else exportar.a_excel(doc)
     tipo_mime, extension = FORMATOS[formato]
     respuesta = HttpResponse(contenido, content_type=tipo_mime)
-    # en_linea=1 (solo PDF): se abre en el navegador para imprimir, en vez de descargarse.
     modo = "inline" if formato == "pdf" and request.GET.get("en_linea") == "1" else "attachment"
     respuesta["Content-Disposition"] = f'{modo}; filename="{doc.nombre_archivo}.{extension}"'
     return respuesta
@@ -166,7 +164,6 @@ def _emitir_atipicas(request, cargas, empresa, gestion, carga=None, grupo=None):
         "niveles": servicio.NIVELES,
         "validaciones": servicio.VALIDACIONES,
     })
-    # En pantalla el listado se pagina (20 por página); el PDF y el Excel lo traen completo.
     from django.core.paginator import Paginator
 
     datos["pagina_listado"] = Paginator(datos["listado"], 20).get_page(request.GET.get("pagina"))
@@ -278,7 +275,6 @@ def comparativo_empresa(request, empresa_id):
     modo = "inline" if formato == "pdf" and request.GET.get("en_linea") == "1" else "attachment"
     respuesta["Content-Disposition"] = f'{modo}; filename="{doc.nombre_archivo}.{extension}"'
     return respuesta
-
 
 
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",

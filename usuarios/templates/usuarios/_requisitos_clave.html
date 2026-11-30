@@ -1,7 +1,3 @@
-{% comment %}
-Parámetros: campo1 (contraseña nueva), campo2 (confirmación).
-Similitud con el usuario, claves comunes e historial se validan solo en el servidor.
-{% endcomment %}
 {% with con_error=campo1.errors|default:campo2.errors %}
 <div class="requisitos-clave" id="requisitos-clave" {% if con_error %}hidden{% endif %} aria-live="polite">
     <div class="barra-fuerza" aria-hidden="true"><span></span><span></span><span></span><span></span></div>

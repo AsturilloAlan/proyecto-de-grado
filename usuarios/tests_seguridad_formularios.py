@@ -69,7 +69,6 @@ class AccesoAdversarialTests(TestCase):
         self.assertContains(respuesta, 'autocomplete="current-password"')
 
     def test_avatar_no_permite_saltar_a_originales_contables(self):
-        # Cuenta autenticada SIN rol: puede ver avatares, no archivos contables.
         self.client.force_login(self.usuario)
         with TemporaryDirectory() as carpeta, self.settings(MEDIA_ROOT=carpeta):
             raiz = Path(carpeta)
@@ -96,7 +95,6 @@ class AccesoAdversarialTests(TestCase):
                 respuesta.close()
             finally:
                 request_finished.connect(close_old_connections)
-
 
 
 class NombreUsuarioTests(TestCase):

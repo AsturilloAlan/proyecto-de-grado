@@ -10,7 +10,6 @@ from django.utils import timezone
 ALGORITMO = "HS256"
 EMISOR = "sistema-auditoria-sts"
 NOMBRE_COOKIE = "token_acceso"
-# La sesión marca aquí que el siguiente paso por el middleware debe emitir el token.
 CLAVE_SESION_EMITIR = "jwt_emitir"
 
 

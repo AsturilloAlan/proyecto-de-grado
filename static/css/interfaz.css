@@ -47,7 +47,6 @@ h1 { font-size: clamp(1.6rem, 2.6vw, 2.2rem); }
     color: var(--bs-body-color); border-radius: .65rem;
 }
 .form-control:focus, .form-select:focus, [data-bs-theme="dark"] .form-control:focus, [data-bs-theme="dark"] .form-select:focus {
-    /* Foco neutro (gris): el rojo/rosado queda reservado para los errores. */
     background-color: var(--superficie); border-color: #8f8a93;
     box-shadow: 0 0 0 .2rem rgba(100, 96, 110, .14);
 }
@@ -218,5 +217,4 @@ body:has(.acceso-card) .logo-footer-caja { display: none !important; }
     .tabla-fichas td[data-etiqueta="Acciones"]::before { display: none; }
 }
 
-/* Saludo del inicio en serif, sin apretar las letras */
 h1.saludo-inicio { font-family: "Lora", Georgia, serif; font-weight: 600; letter-spacing: 0; }

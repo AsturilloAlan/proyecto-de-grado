@@ -39,7 +39,6 @@ class Command(BaseCommand):
         self.stdout.write(self.style.MIGRATE_HEADING("Migraciones pendientes de aplicar:"))
         self._listar([f"{app}.{nombre}" for app, nombre in pendientes])
 
-        # Correo único por cuenta: lo exigen el 2FA y la recuperación de contraseña.
         from django.contrib.auth.models import User
         from django.db.models import Count
         from django.db.models.functions import Lower

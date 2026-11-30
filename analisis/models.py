@@ -71,7 +71,6 @@ class AnalisisCarga(models.Model):
         return {
             "atipicas": atipicas.count(),
             "revisadas": total_revisadas,
-            # "relevantes": señales útiles para la auditoría (observadas + en seguimiento).
             "relevantes": relevantes,
             "observadas": revisadas.filter(revision="relevante").count(),
             "seguimiento": revisadas.filter(revision="seguimiento").count(),
@@ -93,17 +92,13 @@ class ResultadoTransaccion(models.Model):
         RegistroContable, on_delete=models.CASCADE, related_name="resultado_modelo"
     )
     puntaje = models.FloatField()
-    # Nivel de anomalía de 0 a 1, comparable entre cargas.
     nivel = models.FloatField()
     atipica = models.BooleanField(default=False)
     motivos = models.TextField(blank=True)
-    # Tipo del motivo principal (clave de analisis.explicacion.ETIQUETAS), para filtrar.
     motivo_principal = models.CharField(max_length=30, blank=True, db_index=True)
 
-    # Validación del auditor sobre lo que señaló el modelo.
     REVISION_CHOICES = [
         ("pendiente", "Pendiente"),
-        # Claves internas conservadas para no perder las revisiones ya hechas.
         ("relevante", "Observada"),
         ("seguimiento", "En seguimiento"),
         ("no_relevante", "Válida"),

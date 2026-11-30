@@ -38,7 +38,6 @@ class RecuperarClaveTests(TestCase):
         registro = RegistroCorreo.objects.get(tipo="recuperar_clave")
         self.assertTrue(registro.enviado)
         self.assertEqual(registro.usuario, self.usuario)
-        # La referencia del pie coincide con el identificador único del registro.
         self.assertIn(str(registro.identificador)[:8].upper(), mail.outbox[0].body)
 
     def test_correo_desconocido_recibe_la_misma_respuesta_sin_envio(self):

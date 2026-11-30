@@ -7,5 +7,4 @@ class UsuariosConfig(AppConfig):
     verbose_name = "Usuarios"
 
     def ready(self):
-        # Registra la señal que pide emitir el JWT al iniciar sesión.
         from . import middleware  # noqa: F401

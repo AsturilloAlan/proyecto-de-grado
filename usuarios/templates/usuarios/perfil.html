@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Mi perfil{% endblock %}
 {% block content %}
-{% comment %}Ante errores de validación, conservar abierta la tarjeta enviada.{% endcomment %}
 {% with abierto=request.POST.accion %}
 <div class="ajustes">
     <nav class="ajustes-nav" aria-label="Secciones de la cuenta">

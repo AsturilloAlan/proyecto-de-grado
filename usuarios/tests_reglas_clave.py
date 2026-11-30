@@ -35,7 +35,6 @@ class ReglasBasicasTests(TestCase):
 class HistorialTests(TestCase):
     def setUp(self):
         cache.clear()
-        # create_user no pasa por set_password; el formulario de alta y los cambios sí.
         self.usuario = User.objects.create_user(username="auditora", email="a@sts.bo")
         self.usuario.set_password(ACTUAL)
         self.usuario.save()

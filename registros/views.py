@@ -76,10 +76,8 @@ QUE_HACER_ERROR = {
     "archivo": "Revisar el archivo completo y volver a subirlo.",
 }
 
-# Roles de negocio que pueden operar sobre cargas (subir, ver, revisar, exportar).
 ROLES_OPERATIVOS = ("Administrador", "Auditor")
 
-# Tope de IDs por pedido de marcado en lote.
 MAX_IDS_POR_LOTE = 500
 
 
@@ -182,7 +180,6 @@ def _carga_admite_revision(carga):
     return carga.estado != "anulada"
 
 
-# Filtro "Estado" del historial: valor -> (texto, filtro de importación, de revisión).
 FILTROS_ESTADO = {
     "pendientes": ("Con avisos por revisar", "", "en_revision"),
     "por_confirmar": ("Revisada, falta confirmar", "", "por_confirmar"),
@@ -246,7 +243,6 @@ def cargar_registros(request):
     parametros.pop("pagina", None)
     querystring = parametros.urlencode()
 
-    # En los filtros solo aparecen empresas y gestiones que tienen cargas.
     empresas_con_cargas = EmpresaAuditada.objects.filter(
         id__in=CargaArchivo.objects.values_list("empresa_id", flat=True).distinct()
     ).order_by("nombre")
@@ -254,7 +250,6 @@ def cargar_registros(request):
         id__in=CargaArchivo.objects.values_list("gestion_id", flat=True).distinct()
     )
 
-    # Gestiones que coinciden con el cierre de cada empresa (las demás se atenúan).
     gestiones = list(Gestion.objects.all())
     gestiones_por_empresa = {
         str(empresa.id): [
@@ -323,7 +318,6 @@ def detalle_carga(request, carga_id):
     avisos_paginador = Paginator(avisos_qs, AVISOS_POR_PAGINA)
     errores = errores_paginador.get_page(request.GET.get("pagina_errores"))
     avisos = avisos_paginador.get_page(request.GET.get("pagina_avisos"))
-    # Enlace de cada aviso a su fila (y, en duplicados, a la fila con la que coincide).
     avisos.object_list = list(avisos.object_list)
     registros_de_avisos = {
         r.fila_origen: r
@@ -352,7 +346,6 @@ def detalle_carga(request, carga_id):
     if campo_aviso_filtro:
         parametros_avisos["campo_aviso"] = campo_aviso_filtro
     parametros_avisos["estado_aviso"] = estado_aviso
-    # Filtros que conserva la paginación de avisos (sin el número de página).
     paginacion_avisos_qs = "pestana=avisos&" + parametros_avisos.urlencode()
     parametros_avisos["pagina_avisos"] = avisos.number
     avisos_querystring = parametros_avisos.urlencode()
@@ -371,7 +364,6 @@ def detalle_carga(request, carga_id):
     for item in resumen_errores:
         item["nombre"] = NOMBRES_TIPO_ERROR.get(item["campo"], item["campo"] or "Archivo")
         item["criterio"] = CRITERIOS_VALIDACION.get(item["campo"] or "archivo", "")
-    # En avisos solo cuentan los pendientes (son los que marca el botón por tipo).
     resumen_avisos = list(
         carga.errores.filter(tipo="aviso", revisado=False)
         .values("campo")
@@ -381,7 +373,6 @@ def detalle_carga(request, carga_id):
     for item in resumen_avisos:
         item["criterio"] = CRITERIOS_VALIDACION.get(item["campo"], "")
 
-    # Filtros de registros. Se aplican antes de calcular el salto a una fila.
     cuenta_filtro = request.GET.get("cuenta_codigo", "").strip()
     comprobante_filtro = request.GET.get("numero_comprobante", "").strip()
 
@@ -441,7 +432,6 @@ def detalle_carga(request, carga_id):
     )
     siguiente_aviso_url = _url_siguiente_aviso(carga, aviso_origen, campo_aviso_filtro)
 
-    # Filtros para la paginación, sin "fila" (el salto es de una sola vez).
     parametros_registros = request.GET.copy()
     parametros_registros.pop("pagina", None)
     for clave in ("fila", "relacionada", "desde_aviso"):
@@ -453,7 +443,6 @@ def detalle_carga(request, carga_id):
     avisos_pendientes = conteo_avisos["avisos_pendientes"]
     hay_avisos = carga.errores.filter(tipo="aviso").exists()
 
-    # Pestaña activa: la de la URL, la que indican los parámetros, o Avisos si hay pendientes.
     pestana = request.GET.get("pestana", "")
     if pestana not in ("avisos", "errores", "registros", "atipicas"):
         if fila_buscada is not None or hay_filtro_registros or request.GET.get("pagina"):
@@ -466,7 +455,6 @@ def detalle_carga(request, carga_id):
         ):
             pestana = "avisos"
         elif carga.estado == "validado" and _tiene_atipicas_pendientes(carga):
-            # Avisos al día: el trabajo que sigue está en Atípicas.
             pestana = "atipicas"
         else:
             pestana = "registros"
@@ -480,7 +468,6 @@ def detalle_carga(request, carga_id):
     motivo_filtro = request.GET.get("motivo", "")
     validacion_filtro = request.GET.get("validacion", "")
     if validacion_filtro not in ("pendiente", "relevante", "seguimiento", "no_relevante"):
-        # Igual que en Avisos: se abre en Pendientes y cada revisada pasa a la pestaña de su estado.
         validacion_filtro = "pendiente"
     if analisis is not None and analisis.estado == "completado" and pestana == "atipicas":
         atipicas_qs = (analisis.resultados.filter(atipica=True)
@@ -544,7 +531,6 @@ def detalle_carga(request, carga_id):
                 analisis.resultados.filter(atipica=True, revision="pendiente").count()
                 if analisis is not None and analisis.estado == "completado" else None
             ),
-            # El paso "Revisar atípicas" se cumple con las 20 más atípicas revisadas.
             "primeras_atipicas": (
                 analisis.metricas_validacion()
                 if analisis is not None and analisis.estado == "completado" else None
@@ -575,7 +561,6 @@ def _analisis_de(carga):
         return None
     revisar_interrumpido(analisis)
     if analisis.estado == "en_cola" and getattr(settings, "PROCESAR_EN_SEGUNDO_PLANO", True):
-        # Tras un reinicio del servidor, el trabajador retoma la cola.
         asegurar_trabajador()
     return analisis
 
@@ -814,7 +799,6 @@ def avisos_marcar_revisados(request, carga_id):
             "error": "La justificación corresponde a una observación; en lote solo se marcan válidos.",
         }, status=400)
 
-    # Solo avisos pendientes: una decisión ya tomada no se cambia en lote.
     base_qs = ErrorValidacion.objects.filter(carga=carga, tipo="aviso", revisado=False)
     if campo:
         avisos_qs = base_qs.filter(campo=campo)
@@ -897,7 +881,6 @@ def aviso_marcar_estado(request, carga_id, aviso_id):
         aviso = ErrorValidacion.objects.select_for_update().get(pk=aviso.pk)
         if estado == "pendiente" and not aviso.revisado:
             return JsonResponse({"ok": False, "error": "El aviso ya está pendiente."}, status=400)
-        # Si ya estaba revisado es una rectificación; la decisión anterior queda en el historial.
         estado_anterior, comentario_anterior = aviso.estado_revision, aviso.comentario_revision
         aviso.estado_revision = estado
         if estado == "pendiente":
@@ -926,7 +909,6 @@ def aviso_marcar_estado(request, carga_id, aviso_id):
             valor_nuevo=f"{estado} | {comentario}",
             usuario=request.user,
         )
-        # Una carga ya validada que vuelve a tener pendientes deja de estar validada.
         carga = aviso.carga
         if estado == "pendiente" and carga.estado == "validado":
             valores_anteriores = {"estado": carga.estado}
@@ -955,7 +937,6 @@ def reporte_observaciones(request, carga_id):
         CargaArchivo.objects.select_related("empresa", "gestion", "usuario"), pk=carga_id
     )
 
-    # Mismo contenido y exportación que el reporte consolidado por gestión.
     from reportes.views import entregar_observaciones
 
     return entregar_observaciones(request, [carga], carga.empresa, carga.gestion, carga=carga)
@@ -1081,7 +1062,6 @@ def gestion_editar(request, gestion_id):
     gestion = get_object_or_404(Gestion, pk=gestion_id)
     cargas_asociadas = gestion.cargas.count()
     if cargas_asociadas:
-        # Una gestión ya usada no se edita: cambiaría el contexto de cargas validadas.
         messages.error(
             request,
             f"La gestión {gestion.anio} ya se usó en {cargas_asociadas} carga"
@@ -1271,7 +1251,6 @@ def libro_mayor(request, carga_id):
     deudora = cuenta.tipo in NATURALEZA_DEUDORA
     base = carga.registros.filter(cuenta=cuenta)
     totales = base.aggregate(debe=Sum("debe"), haber=Sum("haber"))
-    # Se conserva el saldo del libro: no se recalcula sin conocer el saldo inicial.
     hay_saldo_libro = base.filter(saldo__isnull=False).exists()
     movimientos = base
     if desde:

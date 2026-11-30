@@ -17,10 +17,8 @@ CONFIGURACION_BASE = {"kernel": "rbf", "nu": 0.05, "gamma": "scale"}
 VALORES_NU = [0.01, 0.05, 0.10]
 VALORES_GAMMA = ["scale", 0.01, 0.5]
 
-# La selección final usa el porcentaje de puntajes más altos, no la clasificación de nu.
 PORCENTAJE_ATIPICAS = 2.0
 
-# Reserva del 20 % para prueba; la semilla permite repetir la partición.
 PROPORCION_PRUEBA = 0.20
 SEMILLA_PARTICION = 42
 
@@ -61,7 +59,6 @@ def _escalar(X):
     from sklearn.preprocessing import StandardScaler
 
     return StandardScaler().fit_transform(X)
-
 
 
 def _candidatas():
@@ -142,7 +139,6 @@ def leer_configuracion(carpeta=None):
     return json.loads(ruta.read_text(encoding="utf-8"))["configuracion"], True
 
 
-
 def _particion(n, proporcion_prueba, semilla):
     """Índices de entrenamiento y de prueba al azar (reproducible con la semilla)."""
     orden = np.random.default_rng(semilla).permutation(n)
@@ -175,7 +171,6 @@ def entrenar(datasets, configuracion, porcentaje_atipicas=PORCENTAJE_ATIPICAS,
         por_carga[nombre] = int(len(entrenamiento))
         if len(prueba):
             prueba = prueba[~observado[prueba]]
-            # Casos conocidos para medir: variables recalculadas con esos casos incluidos.
             datos = inyectar_anomalias(df, semilla=semilla)
             X_datos = matriz_variables(datos)
             inyectadas = np.arange(len(df), len(datos))
@@ -207,10 +202,8 @@ def entrenar(datasets, configuracion, porcentaje_atipicas=PORCENTAJE_ATIPICAS,
         "vectores_soporte": int(len(modelo.support_)),
         "marcadas_entrenamiento": marcadas,
         "segundos": round(segundos, 2),
-        # Escala de 0 a 1 para el nivel de anomalía (se recorta el 0,1 % superior).
         "puntaje_minimo": float(puntajes.min()),
         "puntaje_p999": float(np.quantile(puntajes, 0.999)),
-        # Umbral de atípica: el puntaje que supera solo el porcentaje elegido del entrenamiento.
         "porcentaje_atipicas": float(porcentaje_atipicas),
         "umbral_atipica": umbral,
         "proporcion_prueba": float(proporcion_prueba),
@@ -254,7 +247,6 @@ def guardar(paquete, carpeta=None):
 
 
 def cargar(carpeta=None):
-    # joblib usa pickle: aceptar solo modelos generados localmente por entrenar_modelo.
     import joblib
 
     ruta = Path(carpeta or carpeta_modelos()) / ARCHIVO_MODELO

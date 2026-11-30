@@ -77,7 +77,6 @@
                 e.hidden = !ok;
                 if (ok) visibles++;
             });
-            // Oculta el título de un día si no le queda ningún cambio visible.
             document.querySelectorAll("[data-dia]").forEach(function (dia) {
                 var sig = dia.nextElementSibling, hay = false;
                 while (sig && !sig.hasAttribute("data-dia") && sig.id !== "historial-vacio") {

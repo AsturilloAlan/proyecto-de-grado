@@ -22,7 +22,6 @@ class ReporteGenerado(models.Model):
     empresa = models.ForeignKey(
         EmpresaAuditada, on_delete=models.PROTECT, related_name="reportes", null=True)
     gestion = models.ForeignKey(Gestion, on_delete=models.PROTECT, related_name="reportes", null=True)
-    # Vacío cuando el reporte consolida todas las cargas válidas de la gestión.
     carga = models.ForeignKey(
         CargaArchivo, on_delete=models.CASCADE, related_name="reportes", null=True, blank=True)
     usuario = models.ForeignKey(
@@ -31,7 +30,6 @@ class ReporteGenerado(models.Model):
     fecha = models.DateTimeField(auto_now_add=True)
     formato = models.CharField(max_length=10, choices=FORMATO_CHOICES, default="pantalla")
     filtros = models.CharField(max_length=200, blank=True)
-    # Cifras al momento de emitir.
     total_listado = models.PositiveIntegerField(default=0)
     total_atipicas = models.PositiveIntegerField(default=0)
     revisadas = models.PositiveIntegerField(default=0)

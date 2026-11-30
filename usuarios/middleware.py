@@ -55,7 +55,6 @@ class JWTMiddleware:
                     respuesta, jwt_tokens.emitir(usuario, request.session.session_key)
                 )
         elif jwt_tokens.NOMBRE_COOKIE in request.COOKIES:
-            # Cerró sesión (o la sesión venció): el token deja de servir.
             jwt_tokens.borrar_cookie(respuesta)
         return respuesta
 

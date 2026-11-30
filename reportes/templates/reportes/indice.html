@@ -41,7 +41,6 @@
     {% if opciones_gestion %}
     <div>
         <div class="form-label small mb-1" id="etiqueta-gestion">Gestión</div>
-        {% comment %}Mostrar las cuatro gestiones recientes y la seleccionada, aunque sea anterior.{% endcomment %}
         <nav class="selector-gestiones" aria-labelledby="etiqueta-gestion">
             {% for gestion in opciones_gestion %}
                 {% if forloop.counter <= 4 or gestion_id == gestion.pk %}

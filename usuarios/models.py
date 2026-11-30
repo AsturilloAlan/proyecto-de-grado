@@ -9,7 +9,6 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
-# (id, color de fondo, ícono de Bootstrap Icons)
 PRESETS_AVATAR = [
     ("guindo", "#6E1B3F", "bi-person-fill"),
     ("guindo_oscuro", "#4A1129", "bi-shield-check"),
@@ -89,7 +88,6 @@ class CodigoVerificacion(models.Model):
     def generar_para(cls, usuario):
         """Invalida códigos anteriores no usados del usuario y crea uno nuevo."""
         cls.objects.filter(usuario=usuario, usado=False).update(usado=True)
-        # El código de verificación requiere un generador criptográfico.
         codigo = f"{secrets.randbelow(1_000_000):06d}"
         return cls.objects.create(usuario=usuario, codigo=codigo)
 

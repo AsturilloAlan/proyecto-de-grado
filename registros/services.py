@@ -14,7 +14,6 @@ from .models import CargaArchivo, CuentaContable, EmpresaAuditada, ErrorValidaci
 
 logger = logging.getLogger(__name__)
 
-# Nombres de columna aceptados por campo (en minúscula y sin tildes).
 COLUMNAS_ESPERADAS = {
     "fecha": ["fecha"],
     "cuenta": ["cuenta", "codigo cuenta", "cod cuenta", "codigo_cuenta"],
@@ -32,16 +31,12 @@ COLUMNAS_ESPERADAS = {
     ],
 }
 
-# Solo estas son estrictamente obligatorias en el encabezado.
 CAMPOS_REQUERIDOS = ["fecha", "debe", "haber"]
 
-# Filas iniciales donde se busca el encabezado (antes van los títulos del reporte).
 FILAS_BUSQUEDA_ENCABEZADO = 30
 
-# Código de cuenta al inicio de una fila de bloque, ej. "1-1-1-01-01 CAJA...".
 PATRON_CODIGO_CUENTA = re.compile(r"^([0-9][0-9\-\.]*)\s+(.+)$")
 
-# Plan de cuentas boliviano: el primer dígito del código indica el grupo contable.
 GRUPO_CONTABLE_POR_PRIMER_DIGITO = {
     "1": "activo",
     "2": "pasivo",
@@ -111,7 +106,6 @@ def _es_total_general(fila, mapeo, debe_raw, haber_raw):
     return not (error_debe or error_haber) and debe > 0 and debe == haber
 
 
-# Si más de esta proporción de fechas cae fuera de la gestión, la carga se rechaza.
 PROPORCION_MAXIMA_FUERA_DE_GESTION = 0.5
 
 
@@ -120,7 +114,6 @@ def _tipo_por_codigo(codigo):
     primer_caracter = str(codigo).strip()[:1]
     return GRUPO_CONTABLE_POR_PRIMER_DIGITO.get(primer_caracter, "activo")
 
-# Subtotales a ignorar: "Total 01/2023", "TOTAL CUENTA 1-1-1-01-01", "Sumas", "Saldo anterior".
 PATRON_SUBTOTAL = re.compile(
     r"^\s*(total|sumas?|saldo\s+(anterior|inicial|final))\b", re.IGNORECASE
 )
@@ -267,7 +260,6 @@ def _es_vacio(valor):
     return valor is None or (isinstance(valor, str) and valor.strip() == "") or pd.isna(valor)
 
 
-# Tope del DecimalField (max_digits=14, decimal_places=2): 12 dígitos enteros.
 IMPORTE_MAXIMO = 10 ** 12
 
 
@@ -282,18 +274,16 @@ def _parsear_importe(valor):
         if texto.lower().startswith("bs"):
             texto = texto[2:].lstrip(".")
         if "," in texto and "." in texto:
-            # El separador que aparece último es el decimal.
             if texto.rfind(",") > texto.rfind("."):
                 texto = texto.replace(".", "").replace(",", ".")
             else:
                 texto = texto.replace(",", "")
         elif "," in texto:
             if re.fullmatch(r"-?\d{1,3}(,\d{3})+", texto):
-                texto = texto.replace(",", "")  # 1,234,567 (miles)
+                texto = texto.replace(",", "")
             else:
-                texto = texto.replace(",", ".")  # 1234,56 (coma decimal)
+                texto = texto.replace(",", ".")
         elif re.fullmatch(r"-?\d{1,3}(\.\d{3})+", texto):
-            # 1.234 o 1.234.567: punto de miles (los importes llevan 2 decimales, no 3).
             texto = texto.replace(".", "")
         try:
             numero = float(texto)
@@ -334,7 +324,6 @@ def _extraer_comprobantes_pdf(ruta_archivo):
     """Devuelve los comprobantes encontrados en el PDF con sus cuentas y totales."""
     comprobantes = []
     actual = None
-    # Umbral horizontal entre las columnas Debe y Haber, medido en un Libro Diario real.
     umbral_debe_haber = (458.8 + 513.9) / 2 + 15
 
     with pdfplumber.open(ruta_archivo) as pdf:
@@ -403,7 +392,7 @@ def _procesar_pdf(carga):
     """Variante de `procesar_carga` para el Libro Diario en PDF."""
     try:
         comprobantes = _extraer_comprobantes_pdf(carga.archivo.path)
-    except Exception:  # PDF corrupto, protegido, escaneado sin texto, etc.
+    except Exception:
         logger.exception("Carga #%s: no se pudo leer el PDF", carga.pk)
         _rechazar_carga(
             carga,
@@ -502,7 +491,7 @@ def _procesar_pdf(carga):
                     "glosa": comprobante["glosa"],
                     "debe": debe,
                     "haber": haber,
-                    "saldo": None,  # el Libro Diario en PDF no trae columna de saldo
+                    "saldo": None,
                     "fila_origen": numero_fila,
                 }
             )
@@ -514,7 +503,7 @@ def _procesar_hoja_calculo(carga):
     """Variante de `procesar_carga` para Excel/CSV."""
     try:
         df = _leer_filas_crudas(carga)
-    except Exception:  # archivo corrupto, formato inesperado, etc.
+    except Exception:
         logger.exception("Carga #%s: no se pudo leer la hoja de cálculo", carga.pk)
         _rechazar_carga(
             carga,
@@ -532,16 +521,16 @@ def _procesar_hoja_calculo(carga):
     carga.formato_detectado = "diario_plano" if tiene_columna_cuenta else "mayor"
 
     total = 0
-    filas_validas = []  # datos ya validados, listos para RegistroContable
-    errores_a_guardar = []  # instancias de ErrorValidacion sin guardar todavía
-    cuenta_actual = None  # (codigo, nombre), solo en el formato agrupado
-    nombre_por_codigo = {}  # primer nombre visto para cada código nuevo
-    primera_fila_por_codigo = {}  # primera fila donde apareció cada código nuevo
+    filas_validas = []
+    errores_a_guardar = []
+    cuenta_actual = None
+    nombre_por_codigo = {}
+    primera_fila_por_codigo = {}
     claves_vistas = {}
 
     for indice in range(fila_encabezado + 1, len(df)):
         fila = df.iloc[indice]
-        numero_fila = indice + 1  # fila real del archivo (1 = primera fila)
+        numero_fila = indice + 1
 
         fecha_raw = _valor(fila, mapeo, "fecha")
         fecha = _parsear_fecha(fecha_raw)
@@ -557,19 +546,16 @@ def _procesar_hoja_calculo(carga):
             continue
 
         if not tiene_columna_cuenta and pd.isna(fecha):
-            # Sin fecha: separador, subtotal o encabezado de un bloque de cuenta.
             texto = _texto_no_vacio_de_fila(fila)
             if not texto or PATRON_SUBTOTAL.match(texto):
                 continue
             if tiene_importe:
-                # Con importes: es una transacción con la fecha mal escrita.
                 pass
             else:
                 coincidencia = PATRON_CODIGO_CUENTA.match(texto)
                 if coincidencia:
                     cuenta_actual = (coincidencia.group(1).strip(), coincidencia.group(2).strip())
                 else:
-                    # Sin código reconocible: el texto sirve de nombre y de código.
                     cuenta_actual = (texto[:30], texto)
                 continue
 
@@ -600,7 +586,6 @@ def _procesar_hoja_calculo(carga):
             errores_fila.append(("debe", error_debe))
         if error_haber:
             errores_fila.append(("haber", error_haber))
-        # El saldo es informativo: None si no trae un número válido.
         saldo_raw = _valor(fila, mapeo, "saldo")
         saldo, error_saldo = _parsear_importe(saldo_raw)
         if error_saldo or _es_vacio(saldo_raw):
@@ -703,7 +688,7 @@ def procesar_carga(carga):
         resultado = _procesar_hoja_calculo(carga)
 
     if resultado is None:
-        return  # ya se guardó el error fatal correspondiente
+        return
 
     filas_validas, errores_a_guardar, total, nombre_por_codigo, primera_fila_por_codigo = resultado
 
@@ -715,7 +700,6 @@ def procesar_carga(carga):
         carga.gestion.fecha_inicio <= f["fecha"] <= carga.gestion.fecha_fin
     )]
     if filas_validas and len(fuera_de_gestion) / len(filas_validas) > PROPORCION_MAXIMA_FUERA_DE_GESTION:
-        # Gestión equivocada: no se guarda nada y se indica a qué año corresponde.
         anios = Counter(f["fecha"].year for f in fuera_de_gestion)
         anio_probable = anios.most_common(1)[0][0]
         _rechazar_carga(
@@ -727,11 +711,9 @@ def procesar_carga(carga):
         )
         return
 
-    # La transacción revierte la importación completa si falla algún paso.
     with transaction.atomic():
         if not _sigue_en_proceso(carga):
             return
-        # Una carga por empresa a la vez: evita crear dos veces las mismas cuentas.
         EmpresaAuditada.objects.select_for_update().only("id").get(pk=carga.empresa_id)
         _guardar_resultado(
             carga, filas_validas, errores_a_guardar, total,
@@ -742,7 +724,6 @@ def procesar_carga(carga):
 def _guardar_resultado(
     carga, filas_validas, errores_a_guardar, total, nombre_por_codigo, primera_fila_por_codigo
 ):
-    # Plan de cuentas de la empresa: una consulta y, si hace falta, un bulk_create.
     cuentas_empresa = CuentaContable.objects.filter(empresa=carga.empresa)
     codigos_necesarios = set(nombre_por_codigo)
     cuentas_por_codigo = {
@@ -761,7 +742,6 @@ def _guardar_resultado(
                 for codigo in codigos_nuevos
             ]
         )
-        # MySQL no devuelve los id tras bulk_create; se vuelven a consultar.
         for cuenta in cuentas_empresa.filter(codigo__in=codigos_nuevos):
             cuentas_por_codigo[cuenta.codigo] = cuenta
             errores_a_guardar.append(
@@ -800,7 +780,6 @@ def _guardar_resultado(
 
     validos = len(filas_validas)
     con_error = total - validos
-    # Los avisos son de filas guardadas; se cuentan aparte de los errores.
     con_aviso = sum(1 for e in errores_a_guardar if e.tipo == "aviso")
     carga.total_registros = total
     carga.registros_validos = validos

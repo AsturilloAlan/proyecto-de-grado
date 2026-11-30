@@ -39,7 +39,7 @@ def libro_sintetico(filas, semilla=7):
     for i in range(filas):
         cuenta, media = rng.choice(cuentas)
         monto = round(abs(rng.gauss(media, media * 0.3)), 2) or 1.0
-        if rng.random() < 0.003:  # algunos importes extraordinarios
+        if rng.random() < 0.003:
             monto *= rng.randint(20, 80)
         fecha = inicio + timedelta(days=rng.randint(0, 364))
         debe, haber = (monto, 0) if rng.random() < 0.5 else (0, monto)
@@ -66,7 +66,6 @@ class Command(BaseCommand):
     def _una_corrida(self, filas, tiempos, original=None):
         usuario = get_user_model().objects.create_user(username="_medicion_rendimiento")
         if original is not None:
-            # Copia del libro real, en la misma empresa y gestión (todo se deshace al final).
             empresa, gestion = original["empresa"], original["gestion"]
             nombre, contenido = original["nombre"], original["contenido"]
         else:

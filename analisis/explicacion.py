@@ -13,9 +13,9 @@ from .variables import COLUMNAS_MODELO, FERIADOS_FIJOS, construir_variables
 DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 MAXIMO_MOTIVOS = 3
 
-PERCENTIL_IMPORTE = 0.90       # importe dentro del 10 % más alto del libro
+PERCENTIL_IMPORTE = 0.90
 VECES_HABITUAL = 2.0
-MAXIMO_MOVIMIENTOS = 5         # cuenta con muy pocos movimientos en la gestión
+MAXIMO_MOVIMIENTOS = 5
 PROPORCION_TIPO_RARO = 0.05
 
 ETIQUETAS = {
@@ -36,7 +36,7 @@ GRUPOS = {
     "dia_no_habil": ["dia_no_habil"],
     "comprobante_vacio": ["comprobante_vacio"],
     "tipo_cuenta": TIPOS,
-    "cierre_mes": ["cierre_mes"],  # se mide, pero nunca se muestra como motivo
+    "cierre_mes": ["cierre_mes"],
 }
 INDICES = {g: [COLUMNAS_MODELO.index(c) for c in cols] for g, cols in GRUPOS.items()}
 

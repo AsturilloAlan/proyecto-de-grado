@@ -40,7 +40,6 @@ urlpatterns = [
     path("", include("usuarios.urls")),
     path("registros/", include("registros.urls")),
     path("reportes/", include("reportes.urls")),
-    # MEDIA se sirve mediante vistas con control de acceso, no con static().
     re_path(r"^media/avatares/(?P<path>.+)$", _servir_avatar),
     re_path(r"^media/cargas/(?P<path>.+)$", _servir_original),
 ]

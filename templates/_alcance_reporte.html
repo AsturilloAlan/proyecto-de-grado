@@ -1,8 +1,3 @@
-{% comment %}
-Alcance de un reporte: qué cargas entran y cuáles no. Variables: carga (si es de una sola),
-grupo (si es consolidado por gestión: incluidas, anuladas, en_proceso, posibles_duplicadas),
-cargas_sin_analisis (opcional, solo en el reporte de atípicas).
-{% endcomment %}
 {% if grupo %}
     <section class="reporte-seccion">
         {% for par in grupo.posibles_duplicadas %}
@@ -14,7 +9,8 @@ cargas_sin_analisis (opcional, solo en el reporte de atípicas).
         {% endfor %}
         <details>
         <summary class="small fw-semibold">Cargas incluidas en este reporte ({{ grupo.incluidas|length }}{% if grupo.anuladas %} · {{ grupo.anuladas|length }} anulada{{ grupo.anuladas|length|pluralize }} excluida{{ grupo.anuladas|length|pluralize }}{% endif %})</summary>
-        <table class="table table-sm table-bordered reporte-cuadro mt-2">
+        <div class="table-responsive mt-2">
+        <table class="table table-sm table-bordered reporte-cuadro">
             <thead><tr><th>Carga</th><th>Tipo de libro</th><th>Subida</th><th class="text-end">Filas guardadas</th><th>Estado</th><th>En este reporte</th></tr></thead>
             <tbody>
                 {% for c in grupo.incluidas %}
@@ -42,6 +38,7 @@ cargas_sin_analisis (opcional, solo en el reporte de atípicas).
                 {% endfor %}
             </tbody>
         </table>
+        </div>
         </details>
     </section>
 {% endif %}

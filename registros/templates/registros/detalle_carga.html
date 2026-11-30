@@ -2,7 +2,6 @@
 {% load textos_auditoria %}{% block title %}{{ carga.empresa }} · Gestión {{ carga.gestion.anio }}{% endblock %}
 {% block content %}
 <script>
-    // Apariencia de cada decisión sobre un aviso.
     window.ESTADOS_AVISO = {
         valido: { etiqueta: "Válido", titulo: "válido", badge: "text-bg-success", boton: "btn-success", fila: "table-success-subtle" },
         seguimiento: { etiqueta: "En seguimiento", titulo: "en seguimiento", badge: "text-bg-warning", boton: "btn-warning", fila: "table-warning-subtle" },
@@ -330,6 +329,15 @@
             </a>
         {% endif %}
     </nav>
+    <script>
+        (function () {
+            var tira = document.querySelector(".pestanas-carga"), activa = tira && tira.querySelector(".pestana.activa");
+            if (activa && tira.scrollWidth > tira.clientWidth) {
+                var r = activa.getBoundingClientRect(), t = tira.getBoundingClientRect();
+                tira.scrollLeft += (r.left - t.left) - (t.width - r.width) / 2;
+            }
+        })();
+    </script>
 
     {% if pestana == 'atipicas' %}
         <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mt-4">
@@ -522,7 +530,6 @@
                     var tabla = document.getElementById("tabla-atipicas");
                     if (!tabla || !window.fetch) return;
                     tabla.addEventListener("click", function (e) {
-                        // Botón "Ocultar asiento" al pie del asiento desplegado.
                         var cerrar = e.target.closest(".cerrar-asiento");
                         if (cerrar) {
                             var filaAbierta = cerrar.closest("tr.fila-asiento");
@@ -595,7 +602,6 @@
                     });
 
                     var FILTRO_ATIPICAS = "{{ validacion_filtro|escapejs }}";
-                    // Cada atípica se revisa por separado: al guardar no se abre otra.
                     var continuar = { checked: false };
                     function siguientePendiente(desde) {
                         var botones = Array.prototype.slice.call(tabla.querySelectorAll(".atipica-revisar:not(.enlace-corregir)"));
@@ -652,14 +658,12 @@
                                     });
                                 }
                                 var siguiente = continuar.checked ? siguientePendiente(fila) : null;
-                                // El asiento desplegado de la fila revisada se cierra junto con ella.
                                 var asiento = document.getElementById(fila.id.replace("atipica-", "asiento-"));
                                 if (asiento) {
                                     asiento.hidden = true;
                                     var botonAsiento = fila.querySelector(".boton-asiento");
                                     if (botonAsiento) botonAsiento.setAttribute("aria-expanded", "false");
                                 }
-                                // Retirar la fila si su nuevo estado no corresponde a la pestaña activa.
                                 var sale = decision !== FILTRO_ATIPICAS;
                                 if (sale) {
                                     fila.style.transition = "opacity .25s ease";
@@ -1308,7 +1312,6 @@
                     });
                 }
 
-                // Badge de estado armado con el DOM, sin innerHTML con texto del usuario.
                 function pintarEstado(filaTr, estado, etiqueta, comentario) {
                     var celda = filaTr.querySelector(".aviso-estado");
                     var badge = document.createElement("span");
@@ -1357,7 +1360,6 @@
                             });
                             actualizarContadores(data);
                             if (data.avisos_pendientes === 0) {
-                                // Sin pendientes: recarga para mostrar el bloque de confirmación.
                                 var destino = new URL(window.location.href); destino.searchParams.set("pestana", "avisos"); window.location.href = destino.toString();
                             }
                             return data;
@@ -1372,7 +1374,6 @@
                         });
                 }
 
-                // Marcar todos los pendientes de un tipo, en todas las páginas.
                 var modalMarcarGrupoEl = document.getElementById("modalMarcarGrupo");
                 document.body.appendChild(modalMarcarGrupoEl);
                 var modalMarcarGrupo = new bootstrap.Modal(modalMarcarGrupoEl);
@@ -1392,7 +1393,6 @@
                             "Se marcarán como válidos los " + total + " avisos pendientes de tipo \"" +
                             (campo || "general") + "\" de esta carga, en todas las páginas.";
                         modalComentario.value = "";
-                        // Marcar en grupo siempre es "válido": solo esas frases.
                         modalMarcarGrupoEl.querySelectorAll(".grupo-frases").forEach(function (g) {
                             g.classList.toggle("d-none", g.dataset.estado !== "valido");
                         });
@@ -1562,7 +1562,6 @@
     </div>
     <script>
         (function () {
-            // Directo en <body>, para que siempre acompañe a la pantalla al desplazarse.
             document.body.appendChild(document.getElementById("burbuja-nav"));
             var suave = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
             var arriba = document.getElementById("nav-arriba");

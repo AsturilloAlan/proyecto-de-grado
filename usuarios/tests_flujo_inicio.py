@@ -41,7 +41,6 @@ class InicioTrabajoPendienteTests(TestCase):
         self.assertFalse(self.client.get(reverse("home")).context["cargas_atipicas_pendientes"])
 
     def test_inicio_vacio_orienta_a_crear_empresa(self):
-        # Solo el Administrador registra empresas; el Auditor no ve ese botón.
         self.empresa.delete()
         respuesta = self.client.get(reverse("home"))
         self.assertNotContains(respuesta, "Registrar primera empresa")

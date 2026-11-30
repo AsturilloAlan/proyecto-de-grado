@@ -155,7 +155,7 @@ CLAVE_SESION_FALLOS_2FA = "sesion_2fa_fallos"
 CLAVE_SESION_REENVIOS_2FA = "sesion_2fa_reenvios"
 CLAVE_SESION_HUELLA_2FA = "sesion_2fa_huella"
 CLAVE_SESION_CODIGO_2FA = "sesion_2fa_codigo"
-MINUTOS_VALIDEZ_PASO_2FA = 15  # tiempo máximo entre la contraseña y el código
+MINUTOS_VALIDEZ_PASO_2FA = 15
 MAXIMO_FALLOS_2FA = 10
 MAXIMO_REENVIOS_2FA = 3
 SEGUNDOS_ESPERA_REENVIO = 60
@@ -251,7 +251,6 @@ def verificar_codigo(request):
                 auth_login(request, usuario)
                 return redirect(_destino_tras_login(usuario))
             form.add_error("codigo", error)
-        # También cuentan los códigos malformados; reenviar no reinicia el límite.
         fallos = request.session.get(CLAVE_SESION_FALLOS_2FA, 0) + 1
         request.session[CLAVE_SESION_FALLOS_2FA] = fallos
         if fallos >= MAXIMO_FALLOS_2FA:
@@ -351,7 +350,7 @@ def home(request):
 
 def _registrar_y_avisar_cambio_correo(usuario, correo_anterior, autor):
     """Registra el cambio de correo y avisa a la dirección anterior."""
-    from registros.models import HistorialCambio  # import local, ver `home`
+    from registros.models import HistorialCambio
 
     HistorialCambio.objects.create(
         modelo="User",
@@ -389,7 +388,6 @@ def perfil(request):
         form_avatar = PerfilForm(request.POST, request.FILES, instance=perfil_usuario)
         form_datos = DatosCuentaForm(instance=request.user)
         if form_avatar.is_valid():
-            # Foto subida y avatar predefinido son alternativos.
             if form_avatar.cleaned_data.get("avatar_preset") and not request.FILES.get("avatar"):
                 perfil_usuario.avatar.delete(save=False)
             elif request.FILES.get("avatar"):
@@ -610,7 +608,6 @@ def usuario_editar(request, usuario_id):
     )
 
 
-# La respuesta es siempre la misma, exista o no el correo, para no revelar qué cuentas hay.
 MAXIMO_SOLICITUDES_RECUPERACION = 3
 MINUTOS_VENTANA_RECUPERACION = 15
 
@@ -694,7 +691,6 @@ def recuperar_clave(request):
                     request=request,
                 )
             except Exception:
-                # Queda en RegistroCorreo y en sistema.log; al usuario se le muestra lo mismo.
                 pass
         elif len(cuentas) > 1:
             logger.warning("Recuperación de contraseña: correo repetido en varias cuentas; no se envía.")
@@ -737,7 +733,6 @@ class RestablecerClaveView(PasswordResetConfirmView):
             accion="edicion", campo="password", valor_anterior="",
             valor_nuevo="(restablecida por correo)", usuario=usuario,
         )
-        # Django invalida las sesiones al cambiar el hash; también se retira el bloqueo de login.
         cache.delete(_clave_intentos_login(usuario.username))
         cache.delete(_clave_bloqueo_login(usuario.username))
         _avisar_cambio_clave(usuario, "clave_restablecida", self.request)

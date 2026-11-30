@@ -1,7 +1,3 @@
-{% comment %}
-Parámetros: pagina_obj, querystring, ancla (opcional) y parametro ("pagina" por defecto).
-Uso: {% include "_paginacion.html" with pagina_obj=empresas %}
-{% endcomment %}
 {% if pagina_obj.paginator.num_pages > 1 %}
 {% with p=parametro|default:"pagina" %}
 <nav aria-label="Paginación" class="paginacion-sistema no-print d-print-none mt-3">
@@ -10,11 +6,11 @@ Uso: {% include "_paginacion.html" with pagina_obj=empresas %}
     </span>
     <div class="d-flex align-items-center gap-2">
         {% if pagina_obj.has_previous %}
-            <a class="btn btn-sm btn-outline-secondary" href="?{% if querystring %}{{ querystring }}&{% elif busqueda %}q={{ busqueda }}&{% endif %}{{ p }}={{ pagina_obj.previous_page_number }}{% if ancla %}#{{ ancla }}{% endif %}">
-                <i class="bi bi-chevron-left" aria-hidden="true"></i> Anterior
+            <a class="btn btn-sm btn-outline-secondary" aria-label="Página anterior" href="?{% if querystring %}{{ querystring }}&{% elif busqueda %}q={{ busqueda }}&{% endif %}{{ p }}={{ pagina_obj.previous_page_number }}{% if ancla %}#{{ ancla }}{% endif %}">
+                <i class="bi bi-chevron-left" aria-hidden="true"></i> <span class="texto-pag">Anterior</span>
             </a>
         {% else %}
-            <span class="btn btn-sm btn-outline-secondary disabled" aria-disabled="true"><i class="bi bi-chevron-left" aria-hidden="true"></i> Anterior</span>
+            <span class="btn btn-sm btn-outline-secondary disabled" aria-disabled="true"><i class="bi bi-chevron-left" aria-hidden="true"></i> <span class="texto-pag">Anterior</span></span>
         {% endif %}
         <label class="small text-nowrap mb-0 d-flex align-items-center gap-1">
             Página
@@ -27,11 +23,11 @@ Uso: {% include "_paginacion.html" with pagina_obj=empresas %}
             de {{ pagina_obj.paginator.num_pages }}
         </label>
         {% if pagina_obj.has_next %}
-            <a class="btn btn-sm btn-outline-secondary" href="?{% if querystring %}{{ querystring }}&{% elif busqueda %}q={{ busqueda }}&{% endif %}{{ p }}={{ pagina_obj.next_page_number }}{% if ancla %}#{{ ancla }}{% endif %}">
-                Siguiente <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            <a class="btn btn-sm btn-outline-secondary" aria-label="Página siguiente" href="?{% if querystring %}{{ querystring }}&{% elif busqueda %}q={{ busqueda }}&{% endif %}{{ p }}={{ pagina_obj.next_page_number }}{% if ancla %}#{{ ancla }}{% endif %}">
+                <span class="texto-pag">Siguiente</span> <i class="bi bi-chevron-right" aria-hidden="true"></i>
             </a>
         {% else %}
-            <span class="btn btn-sm btn-outline-secondary disabled" aria-disabled="true">Siguiente <i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+            <span class="btn btn-sm btn-outline-secondary disabled" aria-disabled="true"><span class="texto-pag">Siguiente</span> <i class="bi bi-chevron-right" aria-hidden="true"></i></span>
         {% endif %}
     </div>
 </nav>

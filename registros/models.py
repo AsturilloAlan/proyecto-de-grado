@@ -147,7 +147,6 @@ class CargaArchivo(models.Model):
         Gestion, on_delete=models.PROTECT, related_name="cargas"
     )
     fecha_carga = models.DateTimeField(auto_now_add=True)
-    # Vacío mientras la carga espera en la cola; se llena cuando el trabajador la toma.
     inicio_proceso = models.DateTimeField("Inicio del procesamiento", null=True, blank=True)
     estado = models.CharField(
         max_length=20, choices=ESTADO_CHOICES, default="pendiente"
@@ -161,7 +160,6 @@ class CargaArchivo(models.Model):
     total_registros = models.PositiveIntegerField(default=0)
     registros_validos = models.PositiveIntegerField(default=0)
     registros_con_error = models.PositiveIntegerField(default=0)
-    # Filas que SÍ se guardaron pero generaron un ErrorValidacion tipo "aviso".
     registros_con_aviso = models.PositiveIntegerField(default=0)
 
     revisado_por = models.ForeignKey(
@@ -221,7 +219,6 @@ class CargaArchivo(models.Model):
 
     @property
     def avisos_pendientes(self):
-        # Las vistas de listado lo anotan en la consulta para no contar carga por carga.
         valor = getattr(self, "avisos_pendientes_anotado", None)
         if valor is None:
             valor = self.errores.filter(tipo="aviso", revisado=False).count()
@@ -328,7 +325,6 @@ class ErrorValidacion(models.Model):
         ("aviso", "Aviso"),
     ]
 
-    # Decisión del auditor: válido, en seguimiento (por cotejar) u observado (hallazgo).
     ESTADO_REVISION_CHOICES = [
         ("pendiente", "Pendiente"),
         ("valido", "Válido (falso positivo)"),
@@ -347,7 +343,6 @@ class ErrorValidacion(models.Model):
     descripcion = models.CharField(max_length=300)
     tipo = models.CharField(max_length=10, choices=TIPO_CHOICES, default="error")
 
-    # Solo aplica a tipo="aviso".
     revisado = models.BooleanField(default=False)
     revisado_por = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -357,7 +352,6 @@ class ErrorValidacion(models.Model):
         blank=True,
     )
     fecha_revision = models.DateTimeField(null=True, blank=True)
-    # Justificación opcional de por qué se dan por válidos los avisos seleccionados.
     comentario_revision = models.TextField(blank=True)
 
     class Meta:
